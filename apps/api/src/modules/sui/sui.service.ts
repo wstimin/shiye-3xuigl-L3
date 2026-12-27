@@ -350,11 +350,14 @@ export class SuiService {
     const outbounds = rows(outboundData, 'outbounds');
     const endpoints = rows(endpointData, 'endpoints');
     if (input.object === 'config') {
+      if (typeof base.configStamp === 'string') throw new BadRequestException('该 S-UI 使用独立路由与 DNS 资源，当前整体路由写入尚未适配，本次未修改远端配置');
       assertSuiNetwork(input.data, inbounds, outbounds, endpoints);
       return;
     }
     const list = input.object === 'inbounds' ? inbounds : input.object === 'outbounds' ? outbounds : endpoints;
     const previous = list.find(row => Number(row.id) === Number(input.data.id));
+    if (typeof base.configStamp === 'string' && previous && (input.action === 'del' || previous.tag !== input.data.tag))
+      throw new BadRequestException('该 S-UI 使用独立路由与 DNS 资源，当前无法完整核对引用关系，本次未删除或改名');
     if (previous && (input.action === 'del' || previous.tag !== input.data.tag))
       assertSuiResourceUnused(input.object, String(previous.tag), config, outbounds, endpoints);
     if (input.action !== 'del' && input.object !== 'inbounds') {

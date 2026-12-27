@@ -5,6 +5,7 @@ import { panelAddress, panelDraft, panelPayload, panelWorkspace, type PanelServe
 import { inspectXuiDocument, XuiClient } from '../packages/xui-client/src/index.js';
 import { SuiClient } from '../packages/xui-client/src/sui.js';
 import { NodesService } from '../apps/api/src/modules/nodes/nodes.service.js';
+import { SuiService } from '../apps/api/src/modules/sui/sui.service.js';
 import { testLocks } from './test-locks.js';
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/panel-contracts.json', import.meta.url), 'utf8'));
 
@@ -83,4 +84,22 @@ test('unreachable S-UI resources report a useful connection error without leakin
   assert.equal(report.supported, false);
   assert.equal(report.checks.filter(check => check.supported).length, 0);
   assert(!JSON.stringify(report).includes('test-secret'));
+});
+
+test('S-UI separate routing cannot be overwritten or bypass its resource reference protection', async () => {
+  let writes = 0;
+  const service = new SuiService({ serviceNode: { findMany: async () => [] } } as never, {} as never, testLocks());
+  const responses: Record<string, unknown> = {
+    config: { config: {}, configStamp: 'revision' },
+    inbounds: { inbounds: [{ id: 1, tag: 'entry', type: 'vless' }] },
+    outbounds: { outbounds: [{ id: 2, tag: 'exit', type: 'direct' }] },
+    endpoints: { endpoints: [] }
+  };
+  service.client = async () => ({ read: async (key: string) => responses[key], save: async () => { writes++; } }) as never;
+  for (const input of [
+    { object: 'config', action: 'set', data: { route: { final: 'exit' } } },
+    { object: 'outbounds', action: 'del', data: { id: 2 } },
+    { object: 'inbounds', action: 'edit', data: { id: 1, tag: 'renamed-entry', type: 'vless' } }
+  ]) await assert.rejects(() => service.save('sui', input as never), /独立路由/);
+  assert.equal(writes, 0);
 });
