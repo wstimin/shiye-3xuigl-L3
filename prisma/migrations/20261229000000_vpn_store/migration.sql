@@ -1,6 +1,3 @@
--- AlterTable
-ALTER TABLE `balance_logs` MODIFY `type` ENUM('vpn_purchase', 'vpn_renewal', 'vpn_traffic', 'card_redeem', 'recharge', 'renewal', 'admin_add', 'admin_subtract', 'admin_set', 'refund') NOT NULL;
-
 -- CreateTable
 CREATE TABLE `vpn_offers` (
     `id` VARCHAR(191) NOT NULL,

@@ -1,3 +1,4 @@
+import { ledgerEntry, ledgerFilter } from './ledger.js';
 import { maintenanceBackground } from '../../shared/maintenance-state.js';
 import { BadGatewayException, BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -54,7 +55,7 @@ export class FinanceService {
     const pageSize = query.pageSize;
     const keyword = query.keyword?.trim();
     const where: Prisma.BalanceLogWhereInput = {
-      ...(query.type ? { type: query.type } : {}),
+      ...ledgerFilter(query.type),
       ...createdAtRange(query.from, query.to),
       ...(keyword ? {
         OR: [
@@ -75,7 +76,7 @@ export class FinanceService {
       }),
       this.prisma.balanceLog.count({ where })
     ]);
-    return { items, page, pageSize, total };
+    return { items: items.map(ledgerEntry), page, pageSize, total };
   }
 
   async clearRechargeOrderHistory() {

@@ -1,3 +1,4 @@
+import { ledgerEntry } from '../finance/ledger.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { z } from 'zod';
 import { balanceAdjustSchema, customerListQuerySchema, customerUpsertSchema } from '@shiye/shared';
@@ -175,7 +176,7 @@ export class CustomersService {
       this.prisma.renewalLog.findMany({ where: { customerId }, orderBy: { createdAt: 'desc' }, take: 50 })
     ]);
 
-    return { customer, nodes, balanceLogs, renewalLogs };
+    return { customer, nodes, balanceLogs: balanceLogs.map(ledgerEntry), renewalLogs };
   }
 
   private async ensureExists(id: string) {

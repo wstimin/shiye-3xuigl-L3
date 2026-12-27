@@ -62,16 +62,17 @@ export class VpnOrders {
     await tx.balanceLog.create({
       data: {
         customerId,
-        type,
+        type: refund ? 'refund' : 'renewal',
         amount: change,
         beforeBalance: balance.minus(change),
         afterBalance: balance,
         operator: refund ? 'system' : 'user',
         remark:
+          (refund ? '' : '套餐订单 · ') +
           { refund: '退款', vpn_purchase: '购买套餐', vpn_renewal: '续期', vpn_traffic: '流量包' }[type] +
           ' · ' +
           order.id,
-        detail: { vpnOrderId: order.id },
+        detail: { vpnOrderId: order.id, vpnType: type },
       },
     });
   }

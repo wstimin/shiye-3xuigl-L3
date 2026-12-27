@@ -1,3 +1,4 @@
+import { ledgerEntry, ledgerFilter } from '../apps/api/src/modules/finance/ledger.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -106,4 +107,13 @@ test('top-ups must identify the quoted billing cycle', () => {
   const data = { kind: 'traffic', packId: 'pack', requestId: crypto.randomUUID() };
   assert.equal(vpnRenewSchema.safeParse(data).success, false);
   assert.ok(vpnRenewSchema.safeParse({ ...data, cycleEnd: new Date().toISOString() }).success);
+});
+
+test('sales debits preserve the legacy database enum and retain their individual labels', () => {
+  for(const type of ['vpn_purchase','vpn_renewal','vpn_traffic'] as const){
+    assert.equal(ledgerFilter(type).type, 'renewal');
+    assert.equal(ledgerEntry({type:'renewal',detail:{vpnType:type}}).type,type);
+    assert.equal(ledgerEntry({type:'refund',detail:{vpnType:type}}).type,'refund');
+  }
+  assert.equal(ledgerEntry({type:'renewal',detail:null}).type,'renewal');
 });

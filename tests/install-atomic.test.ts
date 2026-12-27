@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -165,3 +165,9 @@ function findBash() {
     : ['/bin/bash', '/usr/bin/bash'];
   return candidates.find((candidate) => existsSync(candidate));
 }
+
+test('the VPN store can be installed automatically over the previous panel release', async () => {
+  const dir = join(process.cwd(), 'prisma/migrations');
+  const migrations = await readdir(dir);
+  assert.deepEqual(findUnsafePendingMigrations(dir, migrations.filter(name => name < '20261229000000_vpn_store')), []);
+});

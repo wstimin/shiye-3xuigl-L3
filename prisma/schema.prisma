@@ -33,9 +33,6 @@ enum PaymentProvider {
 }
 
 enum BalanceLogType {
-  vpn_purchase
-  vpn_renewal
-  vpn_traffic
   card_redeem
   recharge
   renewal
