@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
+import { registrationSchema } from '@shiye/shared';
+import { Ip, Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
 import { changePasswordSchema, loginSchema } from '@shiye/shared';
 import type { z } from 'zod';
 import type { Response } from 'express';
@@ -11,6 +12,16 @@ import { AuthService } from './auth.service.js';
 @Controller()
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Get('register/challenge')
+  challenge(@Ip() ip:string) { return this.auth.challenge(ip); }
+
+  @Post('register')
+  async register(@Ip() ip:string,@Body(new ZodValidationPipe(registrationSchema)) body:z.infer<typeof registrationSchema>,@Res({passthrough:true}) response:Response) {
+    const user=await this.auth.register(ip,body);
+    response.setHeader('Set-Cookie',sessionCookie(signSession(user),'user'));
+    return user;
+  }
 
   @Post('login')
   async login(@Body(new ZodValidationPipe(loginSchema)) body: z.infer<typeof loginSchema>, @Res({ passthrough: true }) response: Response) {

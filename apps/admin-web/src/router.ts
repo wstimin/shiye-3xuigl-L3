@@ -3,7 +3,11 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { cancelPendingReadRequests } from './api';
 
 const viewLoaders: Record<string, () => Promise<{ default: Component }>> = {
-  '/': () => import('./views/DashboardView.vue'),
+  '/': () => import('./views/OperationsView.vue'),
+  '/orders': () => import('./views/OperationsView.vue'),
+  '/services': () => import('./views/OperationsView.vue'),
+  '/sales': () => import('./views/SalesView.vue'),
+  '/reports': () => import('./views/DashboardView.vue'),
   '/customers': () => import('./views/CustomersView.vue'),
   '/panels': () => import('./views/PanelServersView.vue'),
   '/panel-resources': () => import('./views/PanelResourcesView.vue'),

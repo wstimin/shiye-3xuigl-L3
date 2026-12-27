@@ -287,7 +287,7 @@ function statusLabel(status: string) {
 
 function logTypeLabel(type: string) {
   const map: Record<string, string> = {
-    card_redeem: '卡密兑换',
+    vpn_purchase:'购买套餐', vpn_renewal:'服务续期', vpn_traffic:'流量包', card_redeem: '卡密兑换',
     recharge: '在线充值',
     renewal: '续费扣款',
     admin_add: '管理员增加',
@@ -388,7 +388,7 @@ onMounted(loadFinance);
             <template #prefix><Search :size="15" /></template>
           </el-input>
           <el-select v-model="logFilters.type" clearable placeholder="类型" style="width: 150px" @change="loadLogs(true)">
-            <el-option label="卡密兑换" value="card_redeem" />
+            <el-option label="购买套餐" value="vpn_purchase" /><el-option label="服务续期" value="vpn_renewal" /><el-option label="流量包" value="vpn_traffic" /><el-option label="卡密兑换" value="card_redeem" />
             <el-option label="在线充值" value="recharge" />
             <el-option label="续费扣款" value="renewal" />
             <el-option label="管理员增加" value="admin_add" />

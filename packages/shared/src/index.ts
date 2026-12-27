@@ -8,3 +8,4 @@ export * from './error-message.js';
 export * from './types.js';
 export * from './sui.js';
 export * from './random-uuid.js';
+export * from './vpn.js';

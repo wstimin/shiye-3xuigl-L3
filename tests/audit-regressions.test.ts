@@ -131,6 +131,7 @@ test('native quota changes are read back into the service and every user binding
   const binding: any = { id: 'binding', config: {}, trafficLimitGb: 10 };
   let failLocalWrite = false;
   const prisma: any = {
+    vpnService: { findMany: async () => [] },
     serviceNode: { findMany: async () => [node], update: async ({ data }: any) => Object.assign(node, data) },
     customerNode: { findMany: async () => [binding], update: async ({ data }: any) => Object.assign(binding, data) },
     renewalLog: { findFirst: async () => null }, syncLog: { create: async () => ({}) },

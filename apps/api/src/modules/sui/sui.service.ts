@@ -1,3 +1,4 @@
+import { assertNoSoldServices, removePanel } from '../vpn/vpn-guard.js';
 import {
   BadGatewayException,
   BadRequestException,
@@ -97,6 +98,7 @@ export class SuiService {
     id?: string
   ) {
     const current = id ? await this.stored(id) : null;
+    if(id && current && (current.baseUrl!==input.baseUrl||!input.enabled))await assertNoSoldServices(this.prisma,id);
     if (
       current &&
       current.baseUrl !== input.baseUrl &&
@@ -130,7 +132,7 @@ export class SuiService {
       await this.stored(id);
       if (await this.prisma.serviceNode.count({ where: { serverId: id } }))
         throw new BadRequestException('请先移除关联的服务入站及用户绑定');
-      await this.prisma.xuiServer.delete({ where: { id } });
+      await removePanel(this.prisma,id);
       await this.log(id, 'connection', 'del');
       return { removed: true };
     });
@@ -240,6 +242,15 @@ export class SuiService {
               );
           }
           const client = await this.client(id);
+          if(input.action!=='new' && (input.object==='clients'||input.object==='inbounds')){
+            const sold=await this.prisma.vpnService.findMany({where:{offer:{serverId:id},holdsSlot:true},select:{remoteName:true,inboundId:true}});
+            if(sold.length && input.object==='clients'){
+              const result=await client.request('clients?id='+Number(input.data.id));
+              const row=(result.clients as Record<string,unknown>[])?.find(c=>Number(c.id)===Number(input.data.id));
+              if(!row||sold.some(s=>s.remoteName===row.name))throw new BadRequestException('套餐客户端请在用户服务中管理');
+            }
+            if(input.object==='inbounds'&&sold.some(s=>s.inboundId===Number(input.data.id)))throw new BadRequestException('此入站有在用套餐，不能直接修改或删除');
+          }
           if (input.object === 'config' || ['inbounds', 'outbounds', 'endpoints'].includes(input.object)) {
             await this.checkNetworkWrite(client, input);
           }

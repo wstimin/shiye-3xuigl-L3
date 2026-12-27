@@ -102,7 +102,7 @@ export const rechargeOrderListQuerySchema = paginationQuerySchema.extend({
 });
 
 export const balanceLogListQuerySchema = paginationQuerySchema.extend({
-  type: z.enum(['card_redeem', 'recharge', 'renewal', 'admin_add', 'admin_subtract', 'admin_set', 'refund']).optional(),
+  type: z.enum(['vpn_purchase','vpn_renewal','vpn_traffic','card_redeem', 'recharge', 'renewal', 'admin_add', 'admin_subtract', 'admin_set', 'refund']).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional()
 }).and(dateRangeQuerySchema);

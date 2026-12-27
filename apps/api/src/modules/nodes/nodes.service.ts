@@ -1,3 +1,4 @@
+import { assertNoSoldServices, removePanel } from '../vpn/vpn-guard.js';
 import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { customerNodeCreateSchema, serviceNodeUpsertSchema, socksNodeUpsertSchema, xuiServerUpsertSchema } from '@shiye/shared';
 import type { z } from 'zod';
@@ -107,11 +108,17 @@ export class NodesService {
   }
 
   async updateServer(id: string, input: Partial<z.infer<typeof xuiServerUpsertSchema>>) {
+    return this.locks.withLock(this.locks.panelOperationKey(id),()=>this.updateConnection(id,input));
+  }
+
+  private async updateConnection(id:string, input:Partial<z.infer<typeof xuiServerUpsertSchema>>) {
     const current = await this.prisma.xuiServer.findUnique({ where: { id }, select: { config: true, baseUrl: true, basePath: true, provider: true } });
     if (!current || current.provider === 'sui') throw new NotFoundException('3x-ui 服务器不存在');
     const config = this.serverConfig(input, serverConfigFrom(current.config));
     const nextBasePath = input.basePath === undefined ? current.basePath : input.basePath || null;
-    if ((input.baseUrl !== undefined && input.baseUrl !== current.baseUrl) || nextBasePath !== current.basePath) {
+    const moved=(input.baseUrl !== undefined && input.baseUrl !== current.baseUrl) || nextBasePath !== current.basePath;
+    if(moved||input.enabled===false)await assertNoSoldServices(this.prisma,id);
+    if (moved) {
       delete config.panelCompatibility;
     }
     const server = await this.prisma.xuiServer.update({
@@ -141,7 +148,7 @@ export class NodesService {
     if (serviceNodeCount || outboundCount || routeCount) {
       throw new BadRequestException(`请先删除该面板关联的资源（入站 ${serviceNodeCount}、出站 ${outboundCount}、路由 ${routeCount}）`);
     }
-    await this.prisma.xuiServer.delete({ where: { id } });
+    await removePanel(this.prisma,id);
     return { deleted: true, id };
   }
 

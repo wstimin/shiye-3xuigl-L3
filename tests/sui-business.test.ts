@@ -78,6 +78,7 @@ function fixture() {
     server: { id: 's1', provider: 'sui', enabled: true }
   };
   const prisma: any = {
+    vpnService: { findFirst:async()=>null },
     serviceNode: {
       findMany: async () => [],
       create: async ({ data }: any) => ({ ...data, id: 'n1' }),

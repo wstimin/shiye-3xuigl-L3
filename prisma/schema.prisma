@@ -33,6 +33,9 @@ enum PaymentProvider {
 }
 
 enum BalanceLogType {
+  vpn_purchase
+  vpn_renewal
+  vpn_traffic
   card_redeem
   recharge
   renewal
@@ -98,6 +101,8 @@ model Customer {
   balanceLogs     BalanceLog[]
   renewalLogs     RenewalLog[]
   cards           Card[]
+  vpnServices     VpnService[]
+  vpnOrders       VpnOrder[]
 
   @@index([status])
   @@map("customers")
@@ -123,9 +128,109 @@ model XuiServer {
   socksNodes   SocksNode[]
   networkOutbounds NetworkOutbound[]
   networkRoutes NetworkRoute[]
+  vpnOffer      VpnOffer?
 
   @@index([enabled])
   @@map("xui_servers")
+}
+
+model VpnOffer {
+  id           String   @id @default(cuid())
+  serverId     String   @unique
+  name         String   @db.VarChar(120)
+  description  String   @db.Text
+  published    Boolean  @default(false)
+  capacity     Int      @default(100)
+  graceDays    Int      @default(3)
+  monthlyGb    Decimal  @default(0) @db.Decimal(14, 2)
+  resetDay     Int      @default(1)
+  direction    String   @default("both") @db.VarChar(12)
+  limitAction  String   @default("pause_sales") @db.VarChar(24)
+  warningAt    Int      @default(80)
+  timeZone     String   @default("Asia/Shanghai") @db.VarChar(80)
+  monitor      Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  server       XuiServer @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  plans        VpnPlan[]
+  services     VpnService[]
+  @@map("vpn_offers")
+}
+
+model VpnPlan {
+  id            String   @id @default(cuid())
+  offerId       String
+  name          String   @db.VarChar(120)
+  trafficGb     Decimal  @db.Decimal(14, 2)
+  displayFactor Decimal  @default(2) @db.Decimal(8, 3)
+  days          Int      @default(30)
+  price         Decimal  @db.Decimal(12, 2)
+  renewalPrice  Decimal  @db.Decimal(12, 2)
+  trafficPacks  Json
+  enabled       Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  offer         VpnOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  services      VpnService[]
+  @@index([offerId, enabled])
+  @@map("vpn_plans")
+}
+
+model VpnService {
+  id               String   @id @default(cuid())
+  customerId       String
+  offerId          String
+  planId           String
+  snapshot         Json
+  state            String   @default("provisioning") @db.VarChar(24)
+  remoteName       String   @unique @db.VarChar(80)
+  inboundId        Int
+  protocol         String   @db.VarChar(40)
+  secretEnc        String   @db.Text
+  subscriptionHash String   @unique @db.VarChar(64)
+  baseBytes        Decimal  @db.Decimal(22, 0)
+  cycleEnd         DateTime
+  quotaBytes       Decimal  @db.Decimal(22, 0)
+  usedBytes        Decimal  @default(0) @db.Decimal(22, 0)
+  remoteUsedBytes  Decimal  @default(0) @db.Decimal(22, 0)
+  expireAt         DateTime
+  reservedUntil    DateTime
+  holdsSlot        Boolean  @default(true)
+  adminDisabled    Boolean  @default(false)
+  syncError        String?  @db.VarChar(600)
+  lastSyncedAt     DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  offer            VpnOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  plan             VpnPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  orders           VpnOrder[]
+  @@index([holdsSlot, cycleEnd])
+  @@index([offerId, holdsSlot])
+  @@index([customerId, createdAt])
+  @@index([state, reservedUntil])
+  @@map("vpn_services")
+}
+
+model VpnOrder {
+  id           String   @id @default(cuid())
+  customerId   String
+  serviceId    String
+  requestKey   String   @unique @db.VarChar(160)
+  kind         String   @db.VarChar(16)
+  amount       Decimal  @db.Decimal(12, 2)
+  status       String   @default("pending") @db.VarChar(20)
+  target       Json
+  error        String?  @db.VarChar(600)
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  service      VpnService @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  @@index([status, updatedAt])
+  @@index([customerId, createdAt])
+  @@map("vpn_orders")
 }
 
 model ServiceNode {

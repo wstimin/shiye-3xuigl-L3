@@ -65,6 +65,7 @@ function renameFixture() {
   const binding: any = { id: 'binding', xuiEmail: 'old', config: { subId: 'old', future: 'preserve' } };
   let fail = false;
   const prisma: any = {
+    vpnService: { findMany: async () => [] },
     serviceNode: { findMany: async () => [node], update: async ({ data }: any) => Object.assign(node, data) },
     customerNode: { findMany: async () => [binding], update: async ({ data }: any) => Object.assign(binding, data) },
     renewalLog: { findFirst: async () => null }, syncLog: { create: async () => ({}) },

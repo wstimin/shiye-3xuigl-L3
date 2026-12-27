@@ -88,7 +88,7 @@ test('unreachable S-UI resources report a useful connection error without leakin
 
 test('S-UI separate routing cannot be overwritten or bypass its resource reference protection', async () => {
   let writes = 0;
-  const service = new SuiService({ serviceNode: { findMany: async () => [] } } as never, {} as never, testLocks());
+  const service = new SuiService({ vpnService:{findMany:async()=>[]}, serviceNode: { findMany: async () => [] } } as never, {} as never, testLocks());
   const responses: Record<string, unknown> = {
     config: { config: {}, configStamp: 'revision' },
     inbounds: { inbounds: [{ id: 1, tag: 'entry', type: 'vless' }] },

@@ -4,7 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, ReceiptText } from 'lucide-vue-next';
 export type BalanceEntry = { id: string; type: string; amount: string; beforeBalance: string; afterBalance: string; createdAt: string; remark?: string | null };
 const props = withDefaults(defineProps<{ entries: BalanceEntry[]; limit?: number; loading?: boolean }>(), { limit: 10, loading: false });
 const visible = computed(() => props.entries.slice(0, props.limit));
-const labels: Record<string, string> = { card_redeem: '卡密兑换', recharge: '余额充值', renewal: '服务续费', admin_add: '余额调整', admin_subtract: '余额调整', admin_set: '余额调整', refund: '余额退回' };
+const labels: Record<string, string> = { vpn_purchase:'购买套餐', vpn_renewal:'服务续期', vpn_traffic:'流量包', card_redeem: '卡密兑换', recharge: '余额充值', renewal: '服务续费', admin_add: '余额调整', admin_subtract: '余额调整', admin_set: '余额调整', refund: '余额退回' };
 const difference = (entry: BalanceEntry) => Number(entry.afterBalance) - Number(entry.beforeBalance);
 </script>
 <template>

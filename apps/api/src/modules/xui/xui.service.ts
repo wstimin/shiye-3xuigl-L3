@@ -205,7 +205,7 @@ const REALITY_TARGET_CANDIDATES = [
 export class XuiService {
   private readonly logger = new Logger(XuiService.name);
 
-  private async nativeClient(serverId: string) {
+  async nativeClient(serverId: string) {
     const server = await this.prisma.xuiServer.findUnique({ where: { id: serverId } });
     if (!server || server.provider !== 'xui') throw new NotFoundException('3x-ui 面板不存在');
     if (!server.enabled) throw new BadRequestException('请先启用面板连接');
@@ -216,6 +216,12 @@ export class XuiService {
     const client = await this.nativeClient(serverId);
     const document = await client.request<Record<string, unknown>>('/panel/api/openapi.json');
     return { operations: nativeCatalog(document), source: 'panel-openapi' };
+  }
+
+  async salesClientLinks(serverId: string, inboundId: number, name: string, email: string, uuid: string, subId: string) {
+    const server = await this.prisma.xuiServer.findUniqueOrThrow({ where: { id: serverId } });
+    const client = await this.nativeClient(serverId);
+    return this.linksForClient(client, email, subId, { serverId, inboundId, serviceNodeName: name, protocol: '', encryption: '', server, uuid });
   }
 
   async panelCapabilities(serverId: string) {
@@ -237,6 +243,14 @@ export class XuiService {
       const client = await this.nativeClient(serverId);
       const catalog = nativeCatalog(await client.request('/panel/api/openapi.json'));
       const operation = catalog.find(item => item.id === input.operation);
+      if(operation?.mutates){
+        const sold=await this.prisma.vpnService.findMany({where:{offer:{serverId},holdsSlot:true},select:{remoteName:true,inboundId:true,id:true,protocol:true}});
+        if(sold.length){
+          const linked=assertNativeBusinessMutation(operation,input,sold.map(s=>({...s,config:{remoteClientEmail:s.remoteName}})));
+          if(linked.length || (/\/clients\/(attach|bulkAttach)\//.test(operation.path) && sold.some(s=>!input.parameters.email||s.remoteName===input.parameters.email)))
+            throw new BadRequestException('套餐客户端请在用户服务中管理');
+        }
+      }
       const nodes = operation?.mutates ? await this.prisma.serviceNode.findMany({ where: { serverId }, include: { server: true }, orderBy: { id: 'asc' } }) : [];
       return this.locks.withLocks(nodes.map(node => this.locks.serviceNodeKey(node.id)), async () => {
         for (const node of nodes) await this.assertNoPendingRenewalsForServiceNode(node.id, '执行原生面板操作');

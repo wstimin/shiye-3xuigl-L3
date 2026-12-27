@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ElDialog, ElMessage, ElMessageBox } from 'element-plus';
 import 'element-plus/es/components/dialog/style/css';
 import { Plus, RefreshCw, Server, ArrowRight, Search } from 'lucide-vue-next';
@@ -11,7 +11,7 @@ import { panelAddress, panelDraft, panelEndpoint, panelLabel, panelPayload, pane
 
 type Check = { label: string; supported: boolean; message?: string };
 type Capability = { provider: string; checks: Check[]; version?: string; checkedAt: string; supported: boolean };
-const route = useRoute(), servers = ref<PanelServer[]>([]), loading = ref(false), error = ref('');
+const router=useRouter(), route = useRoute(), servers = ref<PanelServer[]>([]), loading = ref(false), error = ref('');
 const search = ref(''), provider = ref(String(route.query.provider || '')), state = ref('');
 const pending = ref(new Set<string>()), checks = ref<Record<string, Capability>>({}), failures = ref<Record<string, string>>({});
 const editing = ref(''), dialog = ref(false), saving = ref(false), reading = ref(false), formError = ref(''), form = reactive(panelDraft());
@@ -63,8 +63,11 @@ async function save() {
   saving.value = true; formError.value = '';
   try {
     const body = panelPayload(form, Boolean(editing.value));
-    await api(`/api/admin/${form.provider}-servers${editing.value ? '/' + encodeURIComponent(editing.value) : ''}`, { method: editing.value ? 'PATCH' : 'POST', body });
-    delete checks.value[editing.value]; delete failures.value[editing.value]; dialog.value = false; form.password = ''; form.token = ''; await load(); ElMessage.success('连接已保存，请检测接入能力');
+    const saved=await api<{id:string;name:string}>(`/api/admin/${form.provider}-servers${editing.value ? '/' + encodeURIComponent(editing.value) : ''}`, { method: editing.value ? 'PATCH' : 'POST', body });
+    delete checks.value[editing.value]; delete failures.value[editing.value]; dialog.value = false; form.password = ''; form.token = ''; if (!editing.value && saved?.id) {
+      ElMessage.success('连接已保存，可继续设置套餐');
+      await router.push({path:'/sales',query:{serverId:saved.id,name:saved.name}});
+    } else {await load(); ElMessage.success('连接已保存，请检测接入能力');}
   } catch (cause) { formError.value = message(cause); }
   finally { saving.value = false; }
 }
@@ -107,13 +110,13 @@ onMounted(load);
 
 <template>
   <section class="operations-page panel-connections-page">
-    <header class="page-head"><div><div class="eyebrow">RESOURCE CONTROL</div><h1>面板连接</h1><p>统一接入 3x-ui 与 S-UI。先检测能力，再管理节点、客户端和转发配置。</p></div><div class="hub-actions"><button class="hub-button" :disabled="loading" @click="load"><RefreshCw :size="15" />刷新</button><button class="hub-button primary" @click="open()"><Plus :size="15" />接入面板</button></div></header>
+    <header class="page-head"><div><div class="eyebrow">RESOURCE CONTROL</div><h1>服务器与套餐</h1><p>接入 3x-ui 或 S-UI 后，进入销售设置填写介绍、名额与套餐。</p></div><div class="hub-actions"><button class="hub-button" :disabled="loading" @click="load"><RefreshCw :size="15" />刷新</button><button class="hub-button primary" @click="open()"><Plus :size="15" />接入面板</button></div></header>
     <div v-if="error" class="hub-alert error" role="alert">{{ error }}</div>
     <div class="connection-summary"><span>全部连接 <strong>{{ servers.length }}</strong></span><span>连接启用 <strong>{{ servers.filter(item => item.enabled).length }}</strong></span><span>本次能力检测通过 <strong>{{ connected }}</strong></span><small>未检测代表状态未知，不代表离线。</small></div>
     <section class="hub-card">
       <div class="hub-toolbar"><label class="hub-search"><Search :size="16" /><input v-model="search" aria-label="搜索面板" placeholder="名称、地址或备注" /></label><div class="hub-actions"><select v-model="provider" class="panel-select" aria-label="面板类型"><option value="">全部面板</option><option value="xui">3x-ui</option><option value="sui">S-UI</option></select><select v-model="state" class="panel-select" aria-label="连接启用状态"><option value="">全部状态</option><option value="enabled">连接启用</option><option value="disabled">连接停用</option></select></div></div>
       <div class="hub-table-wrap"><table class="hub-table" aria-label="统一面板连接"><thead><tr><th>面板 / 类型</th><th>访问地址</th><th>接入状态</th><th>管理操作</th></tr></thead><tbody>
-        <tr v-for="server in visible" :key="server.id"><td><div class="hub-entity"><span class="hub-avatar"><Server :size="18" /></span><div><strong>{{ server.name }}</strong><small>{{ panelLabel(server.provider) }}<template v-if="server.remark"> · {{ server.remark }}</template></small></div></div></td><td data-label="访问地址"><span class="connection-address">{{ panelAddress(server) }}</span></td><td data-label="接入状态"><span class="status-pill" :class="{ off: !server.enabled }">{{ server.enabled ? '连接启用' : '连接停用' }}</span><small class="resource-note" :class="{ 'form-error': failures[server.id] }">{{ failures[server.id] ? '检测失败' : checks[server.id] ? checks[server.id]?.supported ? '能力检测通过' : checks[server.id]?.checks.some(check => check.supported) ? '部分能力缺失' : '检测失败' : '尚未检测' }}</small><small v-if="checks[server.id]" class="resource-note">{{ new Date(checks[server.id]!.checkedAt).toLocaleTimeString('zh-CN') }}</small></td><td><div class="hub-actions"><button class="hub-link" :disabled="pending.has(server.id) || !server.enabled" @click="inspect(server)">检测能力</button><button class="hub-link" :disabled="pending.has(server.id) || !server.enabled" @click="sync(server)">同步</button><router-link class="hub-link" :to="panelWorkspace(server)">资源管理 <ArrowRight :size="13" /></router-link><button class="hub-link" :disabled="pending.has(server.id)" @click="open(server)">编辑连接</button><select class="panel-select" aria-label="更多连接操作" :disabled="pending.has(server.id)" value="" @change="more(server, $event)"><option value="" disabled>更多操作</option><option value="copy">复制地址</option><option value="socks" :disabled="!server.enabled">导入 SOCKS 模板</option><template v-if="server.provider === 'xui'"><option value="status" :disabled="!server.enabled">运行状态</option><option value="version" :disabled="!server.enabled">检测版本</option><option value="core" :disabled="!server.enabled">更换 Xray 内核</option><option value="presence" :disabled="!server.enabled">在线客户端</option><option value="certs" :disabled="!server.enabled">读取证书</option></template><option value="toggle">{{ server.enabled ? '停用连接' : '启用连接' }}</option><option value="delete">移除连接</option></select></div><small v-if="pending.has(server.id)" class="resource-note" role="status">正在执行，请稍候…</small></td></tr>
+        <tr v-for="server in visible" :key="server.id"><td><div class="hub-entity"><span class="hub-avatar"><Server :size="18" /></span><div><strong>{{ server.name }}</strong><small>{{ panelLabel(server.provider) }}<template v-if="server.remark"> · {{ server.remark }}</template></small></div></div></td><td data-label="访问地址"><span class="connection-address">{{ panelAddress(server) }}</span></td><td data-label="接入状态"><span class="status-pill" :class="{ off: !server.enabled }">{{ server.enabled ? '连接启用' : '连接停用' }}</span><small class="resource-note" :class="{ 'form-error': failures[server.id] }">{{ failures[server.id] ? '检测失败' : checks[server.id] ? checks[server.id]?.supported ? '能力检测通过' : checks[server.id]?.checks.some(check => check.supported) ? '部分能力缺失' : '检测失败' : '尚未检测' }}</small><small v-if="checks[server.id]" class="resource-note">{{ new Date(checks[server.id]!.checkedAt).toLocaleTimeString('zh-CN') }}</small></td><td><div class="hub-actions"><router-link class="hub-link" :to="{path:'/sales',query:{serverId:server.id,name:server.name}}">销售设置</router-link><button class="hub-link" :disabled="pending.has(server.id) || !server.enabled" @click="inspect(server)">检测能力</button><button class="hub-link" :disabled="pending.has(server.id) || !server.enabled" @click="sync(server)">同步</button><router-link class="hub-link" :to="panelWorkspace(server)">资源管理 <ArrowRight :size="13" /></router-link><button class="hub-link" :disabled="pending.has(server.id)" @click="open(server)">编辑连接</button><select class="panel-select" aria-label="更多连接操作" :disabled="pending.has(server.id)" value="" @change="more(server, $event)"><option value="" disabled>更多操作</option><option value="copy">复制地址</option><option value="socks" :disabled="!server.enabled">导入 SOCKS 模板</option><template v-if="server.provider === 'xui'"><option value="status" :disabled="!server.enabled">运行状态</option><option value="version" :disabled="!server.enabled">检测版本</option><option value="core" :disabled="!server.enabled">更换 Xray 内核</option><option value="presence" :disabled="!server.enabled">在线客户端</option><option value="certs" :disabled="!server.enabled">读取证书</option></template><option value="toggle">{{ server.enabled ? '停用连接' : '启用连接' }}</option><option value="delete">移除连接</option></select></div><small v-if="pending.has(server.id)" class="resource-note" role="status">正在执行，请稍候…</small></td></tr>
         <tr v-if="!visible.length"><td colspan="4" class="table-empty">{{ loading ? '正在读取连接…' : servers.length ? '没有匹配的连接' : '接入面板后，即可在总控管理节点和转发资源。' }}</td></tr>
       </tbody></table></div>
     </section>

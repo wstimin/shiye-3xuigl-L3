@@ -1,0 +1,206 @@
+.vpn {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.vpn :is(h1, h2, h3, p) {
+  margin: 0;
+  color: inherit;
+}
+.vpn h1 {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+.vpn h2 {
+  font-size: 18px;
+}
+.vpn h3 {
+  font-size: 15px;
+}
+.vpn :is(small, .muted) {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.vpn small {
+  display: block;
+}
+.vpn .v-row,
+.vpn .v-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.vpn .v-head {
+  justify-content: space-between;
+  gap: 14px;
+}
+.vpn .v-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.vpn .v-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-subtle);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vpn .v-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+.vpn .v-line {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.vpn .v-btn,
+.vpn .v-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.4;
+  font-weight: 600;
+  padding: 8px 15px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vpn .v-link {
+  color: var(--primary-strong);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+}
+.vpn .v-btn:hover {
+  background: var(--surface-soft);
+  border-color: var(--field-hover);
+}
+.vpn .v-link:hover {
+  text-decoration: underline;
+}
+.vpn .v-btn.action {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.vpn .v-btn.action:hover {
+  background: var(--primary-hover);
+}
+.vpn button:disabled {
+  cursor: not-allowed;
+  background: var(--surface-soft);
+  color: var(--muted);
+  border-color: var(--border);
+}
+.vpn label {
+  font-size: 14px;
+  font-weight: 550;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vpn :is(input:not([type='checkbox']), select, textarea) {
+  box-sizing: border-box;
+  color: var(--text);
+  background: var(--field-bg);
+  padding: 9px 11px;
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+  min-width: 0;
+}
+.vpn input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary-strong);
+}
+.vpn :focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 2px;
+}
+.vpn .v-note,
+.vpn .v-error {
+  padding: 10px 14px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border-radius: 7px;
+}
+.vpn .v-error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.vpn .v-tag {
+  padding: 3px 9px;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 5px;
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.vpn .v-tag.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.vpn .v-number {
+  font-size: 25px;
+  line-height: 1.45;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.vpn .v-bar {
+  height: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+.vpn .v-bar i {
+  height: 100%;
+  display: block;
+  background: var(--primary);
+}
+.vpn .v-empty {
+  text-align: center;
+  padding: 42px 20px;
+}
+.vpn .v-empty p {
+  margin: 6px 0 18px;
+}
+.vpn .v-copy {
+  white-space: pre-wrap;
+  max-width: 76ch;
+}
+@media (max-width: 680px) {
+  .vpn .v-card {
+    padding: 16px;
+  }
+  .vpn .v-number {
+    font-size: 22px;
+  }
+  .vpn .v-head {
+    align-items: flex-start;
+  }
+  .vpn .v-grid {
+    gap: 12px;
+  }
+}

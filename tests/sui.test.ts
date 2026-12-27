@@ -86,7 +86,7 @@ test('S-UI stores encrypted tokens, preserves an omitted token and never returns
   let stored: any;
   const select = (record: any, fields: any) => Object.fromEntries(Object.keys(fields).map(key => [key, record[key]]));
   const audit: any[] = [];
-  const prisma = { syncLog: { create: async (entry: any) => { audit.push(entry); return entry; } }, xuiServer: {
+  const prisma = { vpnService:{findFirst:async()=>null},syncLog: { create: async (entry: any) => { audit.push(entry); return entry; } }, xuiServer: {
     create: async ({ data, select: fields }: any) => { stored = { ...data, id: 's1' }; return select(stored, fields); },
     update: async ({ data, select: fields }: any) => { stored = { ...stored, ...data }; return select(stored, fields); },
     findUnique: async () => stored,

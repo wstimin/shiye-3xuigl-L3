@@ -1,0 +1,50 @@
+import type { Order } from '../../web-shared/vpn';
+import type { vpnOfferSchema, vpnPlanSchema } from '@shiye/shared';
+import type { z } from 'zod';
+export type Settings = z.infer<typeof vpnOfferSchema>;
+export type Plan = z.infer<typeof vpnPlanSchema> & { id?: string };
+type Customer = { loginUsername: string };
+export type Offer = Settings & {
+  id: string;
+  serverId: string;
+  reason: string;
+  occupied: number;
+  usedBytes: number;
+  limitBytes: number;
+  exceeded: boolean;
+  plans: Plan[];
+  monitor: {
+    online: boolean;
+    coreOnline: boolean;
+    ready: boolean;
+    error: string;
+    since: string;
+    checkedAt: string;
+    lastSuccess: string;
+    accountingSince: string;
+    rxRate?: number;
+    txRate?: number;
+    receiveBytes: number;
+    sendBytes: number;
+    counterError: boolean;
+  };
+};
+export type Dashboard = {
+  offers: Offer[];
+  services: {
+    id: string;
+    customer: Customer;
+    state: string;
+    adminDisabled: boolean;
+    snapshot: { name: string; plan: string };
+    expireAt: string;
+    reservedUntil: string;
+    holdsSlot: boolean;
+    quotaBytes: string;
+    usedBytes: string;
+    syncError: string;
+    lastSyncedAt: string;
+    remoteName: string;
+  }[];
+  orders: (Order & { customer: Customer; error: string; attempts: number })[];
+};

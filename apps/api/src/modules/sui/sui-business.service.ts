@@ -78,6 +78,8 @@ export class SuiBusinessService {
         );
         if (!client || !inbound)
           throw new BadRequestException('所选客户端或入站已不存在，请刷新');
+        if(await this.prisma.vpnService.findFirst({where:{remoteName:String(client.name),offer:{serverId}},select:{id:true}}))
+          throw new BadRequestException('套餐专属客户端不能再次分配');
         if (client.delayStart === true || Number(client.expiry) < 0)
           throw new BadRequestException(
             '请先关闭客户端的首次使用计时，再接入按月续费业务'

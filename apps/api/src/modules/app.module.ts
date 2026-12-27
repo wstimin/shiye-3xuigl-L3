@@ -1,3 +1,4 @@
+import { VpnModule } from './vpn/vpn.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -41,6 +42,7 @@ import { MaintenanceModule } from './maintenance/maintenance.module.js';
     CardsModule,
     FinanceModule,
     PaymentsModule,
+    VpnModule,
     JobsModule
   ]
 })
