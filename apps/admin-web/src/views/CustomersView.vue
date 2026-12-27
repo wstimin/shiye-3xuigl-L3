@@ -985,7 +985,7 @@ onMounted(loadCustomers);
               <el-button v-if="canManageRemoteClient(node) && serviceNodeHasRemoteClient(node)" size="small" class="customer-node-secondary-button" @click="openRemoteClientDialog(node, 'edit')"><Edit3 :size="15" />设置</el-button>
               <el-button v-if="canManageRemoteClient(node) && !serviceNodeHasRemoteClient(node)" size="small" class="customer-node-secondary-button" @click="openRemoteClientDialog(node, 'create')"><Plus :size="15" />创建/恢复</el-button>
               <el-button v-if="canManageRemoteClient(node)" size="small" class="customer-node-secondary-button" :loading="resettingTrafficIds.has(node.serviceNode?.id || '')" :disabled="!serviceNodeHasRemoteClient(node)" @click="resetNodeTraffic(node)"><RotateCcw :size="15" />重置</el-button>
-              <router-link v-if="isSuiBinding(node)" class="hub-link" to="/sui-servers">S-UI 工作区</router-link>
+              <router-link v-if="isSuiBinding(node)" class="hub-link" :to="{ path: '/panel-resources', query: { provider: 'sui', serverId: node.serviceNode?.server?.id } }">远端资源</router-link>
               <el-button v-else-if="canManageRemoteClient(node)" size="small" type="danger" plain :loading="deletingRemoteClientIds.has(node.serviceNode?.id || '')" :disabled="!serviceNodeHasRemoteClient(node)" @click="deleteRemoteClient(node)"><Trash2 :size="15" />删除</el-button>
             </div>
             <div class="node-action-group manage-action">

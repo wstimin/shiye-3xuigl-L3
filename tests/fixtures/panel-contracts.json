@@ -1,0 +1,1261 @@
+{
+  "xui": [
+    {
+      "tag": "v3.10.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.10.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.10.2",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.10.2/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.11.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.11.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.12.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.13.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.13.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.4.2",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.4.2/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.5.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.5.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.6.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.6.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.7.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.7.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.8.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.8.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.8.5",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.8.5/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    },
+    {
+      "tag": "v3.9.0",
+      "source": "https://github.com/MHSanaei/3x-ui/blob/v3.9.0/frontend/public/openapi.json",
+      "paths": {
+        "/panel/api/inbounds/list": {
+          "get": {}
+        },
+        "/panel/api/inbounds/add": {
+          "post": {}
+        },
+        "/panel/api/inbounds/del/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/update/{id}": {
+          "post": {}
+        },
+        "/panel/api/inbounds/{id}/resetTraffic": {
+          "post": {}
+        },
+        "/panel/api/server/status": {
+          "get": {}
+        },
+        "/panel/api/server/getXrayVersion": {
+          "get": {}
+        },
+        "/panel/api/server/getWebCertFiles": {
+          "get": {}
+        },
+        "/panel/api/server/installXray/{version}": {
+          "post": {}
+        },
+        "/panel/api/clients/list": {
+          "get": {}
+        },
+        "/panel/api/clients/add": {
+          "post": {}
+        },
+        "/panel/api/clients/update/{email}": {
+          "post": {}
+        },
+        "/panel/api/clients/{email}/detach": {
+          "post": {}
+        },
+        "/panel/api/clients/traffic/{email}": {
+          "get": {}
+        },
+        "/panel/api/xray/": {
+          "post": {}
+        },
+        "/panel/api/xray/update": {
+          "post": {}
+        }
+      }
+    }
+  ],
+  "sui": [
+    {
+      "tag": "v1.5.5",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.5.5/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.0",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.0/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.1",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.1/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.10",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.10/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.11",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.11/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.12",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.12/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "delChanges",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.2",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.2/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.3",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.3/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.4",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.4/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.5",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.5/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.6",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.6/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.7",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.7/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.8",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.8/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.6.9",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.6.9/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.7.0",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.7.0/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "rules",
+        "dnsservers",
+        "dnsrules",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "delChanges",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    },
+    {
+      "tag": "v1.7.1",
+      "source": "https://github.com/alireza0/s-ui/blob/v1.7.1/api/apiV2Handler.go",
+      "get": [
+        "load",
+        "inbounds",
+        "outbounds",
+        "endpoints",
+        "services",
+        "tls",
+        "clients",
+        "config",
+        "rules",
+        "dnsservers",
+        "dnsrules",
+        "users",
+        "settings",
+        "stats",
+        "status",
+        "onlines",
+        "sessions",
+        "logs",
+        "changes",
+        "keypairs",
+        "getdb",
+        "checkOutbound"
+      ],
+      "post": [
+        "save",
+        "restartApp",
+        "restartSb",
+        "maintenance",
+        "resetTraffic",
+        "linkConvert",
+        "subConvert",
+        "importdb",
+        "delChanges",
+        "closeSessions",
+        "getCertPing"
+      ],
+      "tokenHeader": true
+    }
+  ]
+}

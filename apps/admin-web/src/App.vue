@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { ArrowRight, ChevronRight, CircleAlert, ClipboardList, CreditCard, GitBranch, HeartPulse, LayoutDashboard, LogOut, Menu, Network, ReceiptText, Router, Settings, ShieldCheck, UserRound, Users, WalletCards, X } from 'lucide-vue-next';
+import { ArrowRight, ChevronRight, CircleAlert, ClipboardList, CreditCard, GitBranch, HeartPulse, LayoutDashboard, LogOut, Menu, Network, ReceiptText, Router, Server, Settings, ShieldCheck, UserRound, Users, WalletCards, X } from 'lucide-vue-next';
 import LoginScreen from '../../web-shared/LoginScreen.vue';
 import BrandMark from '../../web-shared/BrandMark.vue';
 import ThemeToggle from '../../web-shared/ThemeToggle.vue';
@@ -16,21 +16,21 @@ const fallbackBrandName = '十夜服务中心';
 const brandingUpdatedEvent = 'shiye:branding-updated';
 const appVersion = __SHIYE_BUILD_INFO__.version;
 const navSections = [
-  { label: '总览看板', items: [{ to: '/', label: '数据概览', icon: LayoutDashboard }] },
+  { label: '总控', items: [{ to: '/', label: '运行总览', icon: LayoutDashboard }] },
   {
-    label: '业务管理',
+    label: '资源管理',
     items: [
-      { to: '/customers', label: '用户管理', icon: Users },
-      { to: '/nodes', label: '服务入站', icon: Router }
+      { to: '/panels', label: '面板连接', icon: Network },
+      { to: '/panel-resources', label: '远端资源', icon: Server },
+      { to: '/nodes', label: '节点与服务', icon: Router },
+      { to: '/network-config', label: '出站与路由', icon: GitBranch }
     ]
   },
   {
-    label: '网络配置',
+    label: '用户与执行',
     items: [
-      { to: '/xui-servers', label: '3x-ui 面板', icon: Network },
-      { to: '/sui-servers', label: 'S-UI 面板', icon: Router },
-      { to: '/network-config', label: '网络规则', icon: GitBranch },
-      { to: '/sync-logs', label: '同步日志', icon: ClipboardList },
+      { to: '/customers', label: '用户与服务', icon: Users },
+      { to: '/sync-logs', label: '执行记录', icon: ClipboardList },
       { to: '/diagnostics', label: '健康诊断', icon: HeartPulse }
     ]
   },
@@ -54,8 +54,8 @@ const branding = reactive<Branding>({ brandName: fallbackBrandName, logoDataUrl:
 const loginForm = reactive({ username: '', password: '' });
 const route = useRoute();
 let stopSessionExpired: (() => void) | undefined;
-const activeSection = computed(() => navSections.find(section => section.items.some(item => item.to === route.path || item.to === '/xui-servers' && route.path === '/xui-native')) || navSections[0]!);
-const currentRouteLabel = computed(() => route.path === '/xui-native' ? '3x-ui 面板管理' : navSections.flatMap(section => section.items).find(item => item.to === route.path)?.label || '');
+const activeSection = computed(() => navSections.find(section => section.items.some(item => item.to === route.path)) || navSections[0]!);
+const currentRouteLabel = computed(() => navSections.flatMap(section => section.items).find(item => item.to === route.path)?.label || '');
 
 watch(() => route.path, () => {
   mobileNavOpen.value = false;
@@ -63,7 +63,7 @@ watch(() => route.path, () => {
 
 watch(user, session => {
   if (session) window.setTimeout(() => {
-    if (user.value) for (const path of ['/customers', '/nodes', '/xui-servers', '/sui-servers', '/network-config']) preloadRoute(path);
+    if (user.value) for (const path of ['/panels', '/nodes', '/customers']) preloadRoute(path);
   }, 800);
 });
 
@@ -158,7 +158,7 @@ onUnmounted(() => {
     <button v-if="mobileNavOpen" class="mobile-nav-backdrop" type="button" aria-label="关闭导航" @click="mobileNavOpen = false"></button>
     <aside class="sidebar" aria-label="管理后台导航">
       <div class="sidebar-heading"><router-link to="/" class="workspace-brand"><BrandMark :src="branding.logoDataUrl" :name="branding.brandName" /><span><strong>{{ branding.brandName }}</strong><small>管理控制台</small></span></router-link><button class="mobile-nav-close" aria-label="关闭导航" @click="mobileNavOpen = false"><X :size="18" /></button></div>
-      <nav class="sidebar-scroll"><section v-for="section in navSections" :key="section.label" class="nav-section"><div class="nav-section-title">{{ section.label }}</div><router-link v-for="item in section.items" :key="item.to" :to="item.to" class="nav-item" :class="{ 'router-link-active': route.path === '/xui-native' && item.to === '/xui-servers' }" @mouseenter="preloadRoute(item.to)" @focus="preloadRoute(item.to)"><component :is="item.icon" :size="18" /><span>{{ item.label }}</span><ArrowRight :size="14" class="nav-arrow" /></router-link></section></nav>
+      <nav class="sidebar-scroll"><section v-for="section in navSections" :key="section.label" class="nav-section"><div class="nav-section-title">{{ section.label }}</div><router-link v-for="item in section.items" :key="item.to" :to="item.to" class="nav-item" @mouseenter="preloadRoute(item.to)" @focus="preloadRoute(item.to)"><component :is="item.icon" :size="18" /><span>{{ item.label }}</span><ArrowRight :size="14" class="nav-arrow" /></router-link></section></nav>
       <footer class="sidebar-footer"><div class="admin-identity"><UserRound :size="18" /><span><strong>{{ user.username }}</strong><small>管理员 · v{{ appVersion }}</small></span></div><button class="icon-button" aria-label="退出登录" title="退出登录" @click="logout"><LogOut :size="17" /></button></footer>
     </aside>
     <div class="admin-workspace"><header class="topbar"><button class="mobile-nav-toggle" type="button" aria-label="打开导航" :aria-expanded="mobileNavOpen" @click="mobileNavOpen = true"><Menu :size="20" /></button><span>{{ activeSection.label }}</span><ChevronRight :size="14" /><strong>{{ currentRouteLabel }}</strong><div class="workspace-tools"><router-link to="/diagnostics" class="workspace-status"><i></i>运行诊断</router-link><ThemeToggle /></div></header>

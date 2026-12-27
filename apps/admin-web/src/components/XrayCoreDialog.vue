@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import 'element-plus/es/components/alert/style/css';
+import 'element-plus/es/components/dialog/style/css';
+import 'element-plus/es/components/select/style/css';
+import 'element-plus/es/components/option/style/css';
 import { ElAlert, ElButton, ElDialog, ElMessage, ElMessageBox, ElOption, ElSelect } from 'element-plus';
 import { api } from '../api';
 const props = defineProps<{ server: { id: string; name: string } }>();

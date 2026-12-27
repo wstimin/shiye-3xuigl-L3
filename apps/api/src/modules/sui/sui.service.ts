@@ -140,6 +140,10 @@ export class SuiService {
     const client = await this.client(id, true);
     return this.remote(() => client.status());
   }
+  async capabilities(id: string) {
+    const client = await this.client(id, true);
+    return client.capabilities();
+  }
 
   async read(id: string, resource: string, remoteId?: string) {
     const allowed = [
@@ -325,6 +329,10 @@ export class SuiService {
     return this.locks.withLock(`sui:${id}`, async () => {
       const client = await this.client(id);
       const { action, ...body } = input;
+      if (action === 'maintenance') {
+        const status = await this.remote(() => client.status());
+        if (typeof (status.sbd as Record<string, unknown> | undefined)?.maintenance !== 'boolean') throw new BadRequestException('该 S-UI 未提供维护模式，请升级面板；不会发送维护切换请求');
+      }
       const result = await this.remote(() => client.request(action, body));
       await this.log(id, 'core', action);
       return result;

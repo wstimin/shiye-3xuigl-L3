@@ -9,6 +9,10 @@ import { nativeExecuteSchema } from './native-api.js';
 
 @Controller()
 export class XuiController {
+  @Get('admin/xui-servers/:id/capabilities')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
+  capabilities(@Param('id') id: string) { return this.xui.panelCapabilities(id); }
   constructor(private readonly xui: XuiService) {}
 
   @Get('admin/xui-servers/:id/native/catalog')

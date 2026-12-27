@@ -3,6 +3,7 @@ import { normalizeBase64, readableIdentifier, xuiObject, parseMaybeJson, stringV
 import { parseOutboundInput, applySingleOutboundName, importedOutboundTag } from './outbound-import.js';
 import { SuiBusinessService } from '../sui/sui-business.service.js';
 import { nativeCatalog, executeNative, nativeExecuteSchema } from './native-api.js';
+import { inspectXuiDocument } from '@shiye/xui-client';
 import { assertNativeBusinessMutation } from './native-business.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadGatewayException, BadRequestException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -217,6 +218,20 @@ export class XuiService {
     return { operations: nativeCatalog(document), source: 'panel-openapi' };
   }
 
+  async panelCapabilities(serverId: string) {
+    const server = await this.prisma.xuiServer.findUnique({ where: { id: serverId } });
+    if (!server || server.provider !== 'xui') throw new NotFoundException('3x-ui 面板不存在');
+    if (!server.enabled) throw new BadRequestException('请先启用面板连接');
+    const client = await this.createAuthenticatedClient(server, false);
+    const report = inspectXuiDocument(await client.getOpenApi());
+    for (const [label, read] of [['入站读取权限', () => client.listInbounds()], ['客户端读取权限', () => client.listClients()]] as const) {
+      try { const result = xuiObject(await read()); if (result.success !== true || !Array.isArray(result.obj)) throw Error('面板未返回有效资源列表'); report.checks.push({ label, supported: true }); }
+      catch { report.checks.push({ label, supported: false, message: '资源读取未通过，请检查管理员权限' }); }
+    }
+    report.supported = report.checks.every(check => check.supported);
+    return report;
+  }
+
   async nativeExecute(serverId: string, input: z.infer<typeof nativeExecuteSchema>) {
     return this.locks.withLock(this.locks.panelOperationKey(serverId), async () => {
       const client = await this.nativeClient(serverId);
@@ -376,7 +391,7 @@ export class XuiService {
     return {
       serverId: id,
       ...compatibility,
-      label: compatibility.detectedVersion || '3.6 官方 API'
+      label: compatibility.detectedVersion || '统一客户端接口'
     };
   }
 

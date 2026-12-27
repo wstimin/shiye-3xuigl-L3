@@ -36,7 +36,7 @@ test('runtime-generated UI classes keep their visual rules', () => {
     '.diagnostics-resource-card.tone-cyan',
     '.diagnostics-resource-card.tone-emerald',
     '.diagnostics-resource-card.tone-amber',
-    '.node-dialog-section, .xui-dialog-section, .socks-dialog-section, .operations-dialog .dialog-form-section'
+    '.node-dialog-section, .socks-dialog-section, .operations-dialog .dialog-form-section'
   ]) {
     assert.equal(adminStyles.includes(selector), true, 'Missing runtime selector: ' + selector);
   }
@@ -107,7 +107,6 @@ test('lazy Element Plus styles cannot expand desktop management filters', () => 
     '.overview-shell .customer-balance-filter',
     '.overview-shell .node-filter-select',
     '.overview-shell .node-server-filter',
-    '.overview-shell .xui-filter-select',
     '.overview-shell .socks-filter-select'
   ]) {
     assert.equal(adminStyles.includes(selector), true, 'Missing compact filter rule: ' + selector);

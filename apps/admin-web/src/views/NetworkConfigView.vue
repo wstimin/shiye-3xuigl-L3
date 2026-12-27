@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 import SocksNodesView from './SocksNodesView.vue';
-import SuiServersView from './SuiServersView.vue';
+import SuiResourcesView from './SuiResourcesView.vue';
 import PanelFields from '../components/PanelFields.vue';
 import PanelDetails from '../components/PanelDetails.vue';
 import { decodePanelValue, type FieldSchema } from '../panel-fields';
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import 'element-plus/es/components/alert/style/css';
 import 'element-plus/es/components/button/style/css';
 import 'element-plus/es/components/dialog/style/css';
@@ -46,6 +46,7 @@ import {
 import { readableError } from '@shiye/shared';
 import { api } from '../api';
 import { entityInitial } from '../entity-avatar';
+import { panelLabel, type PanelServer } from '../panel-connections';
 import { notifyError } from '../notify';
 
 type Ownership = 'managed' | 'referenced' | 'shared';
@@ -100,10 +101,11 @@ const formatOptions = [
 ] as const;
 
 const servers = ref<XuiServer[]>([]);
+const networkPanels = ref<PanelServer[]>([]);
 const serviceNodes = ref<ServiceNode[]>([]);
 const outbounds = ref<NetworkOutbound[]>([]);
 const routes = ref<NetworkRoute[]>([]);
-const activeTab = ref<'outbounds' | 'routes' | 'library'>(useRoute().query.tab === 'library' ? 'library' : 'outbounds');
+const activeTab = ref<'outbounds' | 'routes' | 'library'>(['library', 'routes'].includes(String(useRoute().query.tab)) ? useRoute().query.tab as 'library' | 'routes' : 'outbounds');
 const provider = ref<'xui' | 'sui'>(useRoute().query.provider === 'sui' ? 'sui' : 'xui');
 const loading = ref(false);
 const saving = ref(false);
@@ -111,7 +113,7 @@ const previewing = ref(false);
 const deletingIds = ref<Set<string>>(new Set());
 const error = ref('');
 const searchQuery = ref('');
-const selectedServerId = ref('');
+const selectedServerId = ref(String(useRoute().query.serverId || ''));
 const selectedOwnership = ref('');
 const importDialogVisible = ref(false);
 const routeDialogVisible = ref(false);
@@ -497,16 +499,28 @@ function removePendingId(source: Set<string>, id: string) {
   return next;
 }
 
-onMounted(() => { if (provider.value === 'xui') void loadResources(); });
-watch(provider, value => { if (value === 'xui') void loadResources(); });
+async function selectNetworkTarget(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  const panel = networkPanels.value.find(item => item.id === value);
+  selectedServerId.value = panel?.id || '';
+  provider.value = panel?.provider || (value === '__sui__' ? 'sui' : 'xui');
+  if (provider.value === 'xui') await loadResources();
+}
+onMounted(async () => {
+  try { networkPanels.value = await api('/api/admin/panel-servers'); }
+  catch (cause) { error.value = readableError(cause, '读取面板连接失败'); }
+  const target = networkPanels.value.find(item => item.id === selectedServerId.value);
+  if (target) provider.value = target.provider;
+  if (provider.value === 'xui') await loadResources();
+});
 </script>
 
 <template>
   <section class="network-config-page operations-page" :class="{ loading }">
     <header class="operations-page-header page-head">
       <div class="page-head-main">
-        <h1>网络规则</h1>
-        <p>选择面板类型，在此管理出站、路由规则和 SOCKS 中转模板。</p>
+        <h1>出站与路由</h1>
+        <p>选择目标面板，管理实际出站、路由关联与可复用的 SOCKS 模板。</p>
       </div>
       <div v-if="provider === 'xui'" class="page-actions">
         <el-button v-if="activeTab !== 'library'" :loading="loading" @click="loadResources"><RefreshCw :size="15" />刷新</el-button>
@@ -515,10 +529,7 @@ watch(provider, value => { if (value === 'xui') void loadResources(); });
       </div>
     </header>
 
-    <div class="status-segment network-provider-switch" role="group" aria-label="面板类型">
-      <button :class="{ active: provider === 'xui' }" :aria-pressed="provider === 'xui'" @click="provider = 'xui'">3x-ui</button>
-      <button :class="{ active: provider === 'sui' }" :aria-pressed="provider === 'sui'" @click="provider = 'sui'">S-UI</button>
-    </div>
+    <label class="hub-form">目标面板<select :value="selectedServerId || (provider === 'sui' ? '__sui__' : '__xui__')" aria-label="网络目标面板" :disabled="saving" @change="selectNetworkTarget"><option value="__xui__">全部 3x-ui 资源</option><option value="__sui__">S-UI · 选择可用面板</option><option v-for="panel in networkPanels" :key="panel.id" :value="panel.id">{{ panelLabel(panel.provider) }} · {{ panel.name }}{{ panel.enabled ? '' : '（连接停用）' }}</option></select></label>
     <el-alert v-if="error && provider === 'xui'" :title="error" type="error" show-icon :closable="false" class="page-alert" />
 
     <el-tabs v-model="activeTab" class="network-tabs">
@@ -527,7 +538,7 @@ watch(provider, value => { if (value === 'xui') void loadResources(); });
       <el-tab-pane label="SOCKS 中转模板" name="library" />
     </el-tabs>
     <SocksNodesView v-if="activeTab === 'library'" embedded :provider="provider" />
-    <SuiServersView v-else-if="provider === 'sui'" network-only :network-resource="activeTab === 'routes' ? 'config' : 'outbounds'" />
+    <SuiResourcesView v-else-if="provider === 'sui'" :key="selectedServerId" :resource-server-id="selectedServerId" network-only :network-resource="activeTab === 'routes' ? 'config' : 'outbounds'" />
     <template v-else>
     <div class="metric-grid operations-stat-grid">
       <article class="metric operations-stat-card"><span class="operations-stat-icon tone-indigo"><Network :size="18" /></span><div><span>出站记录</span><strong>{{ outbounds.length }}</strong><small>{{ managedOutboundCount }} 个由本系统托管</small></div></article>
@@ -541,9 +552,6 @@ watch(provider, value => { if (value === 'xui') void loadResources(); });
 
       <div class="filter-bar network-filter-bar">
         <div class="network-search-field"><Search :size="15" /><el-input v-model="searchQuery" clearable placeholder="搜索名称、标签、协议、面板或规则" /></div>
-        <el-select v-model="selectedServerId" clearable placeholder="全部面板" @change="loadResources">
-          <el-option v-for="server in servers" :key="server.id" :label="server.name" :value="server.id" />
-        </el-select>
         <el-select v-model="selectedOwnership" clearable placeholder="全部所有权">
           <el-option label="本系统托管" value="managed" />
           <el-option label="官方引用" value="referenced" />

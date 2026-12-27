@@ -195,7 +195,7 @@ onMounted(loadLogs);
   <div class="operations-page sync-logs-page" :class="{ loading }">
   <div class="page-head operations-page-header">
     <div class="page-head-main">
-      <h1 class="page-title">同步日志</h1>
+      <h1 class="page-title">执行记录</h1>
       <p>查看管理后台对 3-x-ui 的同步、删除、流量读取等真实执行结果。</p>
     </div>
     <div class="page-actions">

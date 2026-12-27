@@ -26,6 +26,6 @@ export function suiClientReason(client: PanelRecord, inboundId: number, linked: 
 
 export function inboundManager(panel: PanelConnection, inboundId?: number, create = false) {
   return panel.provider === 'sui'
-    ? { path: '/sui-servers', query: { serverId: panel.id, resource: 'inbounds', from: 'services', ...(create ? { create: '1' } : {}), ...(inboundId ? { inboundId: String(inboundId) } : {}) } }
-    : { path: '/xui-native', query: { serverId: panel.id, section: 'inbounds', from: 'services', ...(create ? { create: '1' } : {}), ...(inboundId ? { inboundId: String(inboundId) } : {}) } };
+    ? { path: '/panel-resources', query: { provider: 'sui', serverId: panel.id, resource: 'inbounds', from: 'services', ...(create ? { create: '1' } : {}), ...(inboundId ? { inboundId: String(inboundId) } : {}) } }
+    : { path: '/panel-resources', query: { provider: 'xui', serverId: panel.id, section: 'inbounds', from: 'services', ...(create ? { create: '1' } : {}), ...(inboundId ? { inboundId: String(inboundId) } : {}) } };
 }

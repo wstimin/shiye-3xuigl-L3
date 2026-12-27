@@ -93,7 +93,7 @@ onMounted(async () => {
         ><label>备注<input v-model="form.remark" maxlength="2000" /></label>
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <footer>
-          <router-link class="hub-link" :to="{ path: '/sui-servers', query: { serverId: node.serverId, resource: 'inbounds', ...(node.inboundId ? { inboundId: String(node.inboundId) } : {}) } }"
+          <router-link class="hub-link" :to="{ path: '/panel-resources', query: { provider: 'sui', serverId: node.serverId, resource: 'inbounds', ...(node.inboundId ? { inboundId: String(node.inboundId) } : {}) } }"
             >管理协议与远端资源</router-link
           ><button class="hub-button primary" :disabled="busy">
             {{ busy ? '保存中…' : '保存' }}

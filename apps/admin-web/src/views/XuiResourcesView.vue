@@ -38,7 +38,7 @@ import {
 } from "../xui-panel";
 
 type Panel = { id: string; name: string };
-const props = defineProps<{ createServerId?: string }>();
+const props = defineProps<{ createServerId?: string; resourceServerId?: string; embedded?: boolean }>();
 const createProtocol = ref('');
 function selectCreateProtocol(event: Event) {
   createProtocol.value = (event.target as HTMLSelectElement).value;
@@ -49,7 +49,7 @@ const emit = defineEmits<{ saved: []; busy: [value: boolean]; protocolSelected: 
 watch(createProtocol, value => emit('protocolSelected', Boolean(value)), { immediate: true });
 const route = useRoute();
 const panels = ref<Panel[]>([]);
-const serverId = ref(props.createServerId || String(route.query.serverId || ""));
+const serverId = ref(props.createServerId || props.resourceServerId || String(route.query.serverId || ""));
 const catalog = ref<PanelOperation[]>([]);
 const section = ref("overview");
 const selected = ref("");
@@ -573,17 +573,17 @@ onMounted(async () => {
 <template>
   <section class="panel-hub" :class="{ 'inbound-create-inline': createServerId }">
     <template v-if="!createServerId">
-    <header class="hub-heading">
+    <header v-if="!embedded" class="hub-heading">
       <div>
         <div class="eyebrow">3X-UI</div>
-        <h1>面板管理</h1>
+        <h1>远端资源</h1>
         <p>选择面板后，直接管理入站、客户端、网络、证书与运行设置。</p>
       </div>
-      <router-link class="hub-button" :to="route.query.from === 'services' ? '/nodes' : '/xui-servers'"
+      <router-link class="hub-button" :to="route.query.from === 'services' ? '/nodes' : '/panels'"
         ><ArrowLeft :size="15" />{{ route.query.from === 'services' ? '返回服务入站' : '返回面板列表' }}</router-link
       >
     </header>
-    <div class="hub-actions">
+    <div v-if="!embedded" class="hub-actions">
       <select
         v-model="serverId"
         class="panel-select"

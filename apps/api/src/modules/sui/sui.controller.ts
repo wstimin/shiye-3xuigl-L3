@@ -25,6 +25,7 @@ import { SuiBusinessService, suiLinkSchema } from './sui-business.service.js';
 @UseGuards(AuthGuard)
 @Roles('admin')
 export class SuiController {
+  @Get(':id/capabilities') capabilities(@Param('id') id: string) { return this.sui.capabilities(id); }
   constructor(
     private readonly sui: SuiService,
     private readonly business: SuiBusinessService

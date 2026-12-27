@@ -717,7 +717,7 @@ watch(() => form.transport, () => {
   <section class="node-management-page" :class="{ loading }">
     <header class="node-page-header">
       <div>
-        <h1>服务入站</h1>
+        <h1>节点与服务</h1>
         <p>统一管理 3x-ui 与 S-UI 服务入站、月费和额度，在用户管理中分配并续费。</p>
       </div>
       <div class="node-page-actions">

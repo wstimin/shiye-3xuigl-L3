@@ -340,7 +340,7 @@ onMounted(loadDashboard);
     </section>
 
     <section class="runtime-overview" aria-label="业务运行态势"><div><strong>业务运行状态 <span class="runtime-state">{{ operationalLabel }}</span></strong><p>{{ operationalDescription }}</p></div><div><small>资源启用率</small><strong>{{ networkRate }}%</strong></div><div><small>绑定节点启用率</small><strong>{{ customerNodeRate }}%</strong></div><div><small>自动任务</small><strong>{{ enabledJobCount }} / 2</strong></div><div><small>SOCKS / 支付启用率</small><strong>{{ socksRate }}% / {{ paymentChannelRate }}%</strong></div></section>
-    <section class="dashboard-workspaces" aria-label="面板工作区"><router-link to="/xui-servers" class="dashboard-workspace-link"><span>X</span><div><strong>3x-ui 工作区</strong><p>{{ overview?.servers.xui ?? 0 }} 个面板 · Xray Core</p></div><span>管理面板 ↗</span></router-link><router-link to="/sui-servers" class="dashboard-workspace-link"><span>S</span><div><strong>S-UI 工作区</strong><p>{{ overview?.servers.sui ?? 0 }} 个面板 · sing-box</p></div><span>管理面板 ↗</span></router-link></section>
+    <section class="dashboard-workspaces" aria-label="总控快捷入口"><router-link to="/panels" class="dashboard-workspace-link"><span>01</span><div><strong>面板与资源</strong><p>{{ serverTotal }} 个面板 · 统一接入与能力检测</p></div><span>管理资源 ↗</span></router-link><router-link to="/sync-logs" class="dashboard-workspace-link"><span>02</span><div><strong>执行记录</strong><p>核对远端同步结果，定位失败操作</p></div><span>查看记录 ↗</span></router-link></section>
     <section class="dashboard-middle-grid">
       <article class="dashboard-section-card">
         <header class="dashboard-section-head">

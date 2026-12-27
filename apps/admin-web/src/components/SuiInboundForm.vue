@@ -67,7 +67,7 @@ watch(() => props.serverId, readCertificates, { immediate: true });
       <p v-if="tlsError" role="alert" class="form-error">{{ tlsError }}</p>
       <p v-else-if="!reading" class="muted-text">已读取 {{ tls.length }} 项面板 TLS 配置。{{ suiRequiredTls.includes(protocol) ? '此协议必须选择 TLS 配置。' : '选择面板中已有的证书或 Reality 配置。' }}</p>
       <dl v-if="selectedTls" class="inbound-certificate-info"><div><dt>方式</dt><dd>{{ tlsMode }}</dd></div><div v-if="tlsServer.server_name"><dt>域名（SNI）</dt><dd>{{ tlsServer.server_name }}</dd></div><div v-if="tlsServer.certificate_path"><dt>证书路径</dt><dd>{{ tlsServer.certificate_path }}</dd></div><div v-if="tlsServer.key_path"><dt>私钥路径</dt><dd>{{ tlsServer.key_path }}</dd></div></dl>
-      <router-link class="hub-link" target="_blank" rel="noopener noreferrer" :to="{ path: '/sui-servers', query: { serverId, resource: 'tls' } }">管理面板 TLS 配置 ↗</router-link>
+      <router-link class="hub-link" target="_blank" rel="noopener noreferrer" :to="{ path: '/panel-resources', query: { provider: 'sui', serverId, resource: 'tls' } }">管理面板 TLS 配置 ↗</router-link>
     </fieldset>
     <fieldset v-if="suiSubscriptionProtocols.includes(protocol) || 'addrs' in record || 'out_json' in record" class="inbound-section"><legend>分享地址</legend><p class="muted-text">这里填写用户连接的公网地址和端口。新建时可在下方同时创建客户端；已有客户端在面板工作区中管理。</p>
       <div v-for="(address, index) in addresses" :key="index" class="inbound-address">

@@ -5,6 +5,23 @@ export type XuiAuth =
   | { kind: 'password'; username: string; password: string };
 
 export type XuiApiProfile = 'v3.6';
+export const xuiCapabilityGroups = [
+  { label: '入站管理', endpoints: ['GET /panel/api/inbounds/list', 'POST /panel/api/inbounds/add', 'POST /panel/api/inbounds/update/{id}', 'POST /panel/api/inbounds/del/{id}'] },
+  { label: '客户端与额度', endpoints: ['GET /panel/api/clients/list', 'POST /panel/api/clients/add', 'POST /panel/api/clients/update/{email}', 'POST /panel/api/clients/{email}/detach', 'GET /panel/api/clients/traffic/{email}'] },
+  { label: '出站与路由', endpoints: ['POST /panel/api/xray/', 'POST /panel/api/xray/update'] },
+  { label: '运行状态与内核', endpoints: ['GET /panel/api/server/status', 'GET /panel/api/server/getXrayVersion', 'POST /panel/api/server/installXray/{version}'] },
+  { label: '证书读取', endpoints: ['GET /panel/api/server/getWebCertFiles'] },
+] as const;
+export function inspectXuiDocument(payload: unknown) {
+  const root = payload as Record<string, any>;
+  const document = root?.paths ? root : root?.obj?.paths ? root.obj : root?.data;
+  if (!document?.paths || typeof document.paths !== 'object') throw new XuiClientError('面板未返回有效的官方接口定义');
+  const checks: { label: string; supported: boolean; message?: string }[] = xuiCapabilityGroups.map(group => {
+    const missing = group.endpoints.filter(endpoint => { const [method, path] = endpoint.split(' '); return !document.paths[path!]?.[method!.toLowerCase()]; });
+    return { label: group.label, supported: !missing.length, ...(missing.length ? { message: `缺少 ${missing.length} 项接口定义，该组操作可能不可用` } : {}) };
+  });
+  return { provider: 'xui', version: String(document.info?.version || ''), checks, supported: checks.every(check => check.supported), checkedAt: new Date().toISOString() };
+}
 
 export type XuiPanelCapabilities = {
   apiProfile: XuiApiProfile;
@@ -179,10 +196,6 @@ export class XuiClient {
     return this.request('/panel/api/server/getWebCertFiles');
   }
 
-  usesApiProfile(profile: XuiApiProfile) {
-    return profile === 'v3.6';
-  }
-
   getOpenApi() {
     return this.request('/panel/api/openapi.json');
   }
@@ -202,7 +215,7 @@ export class XuiClient {
       const info = this.objectValue(document.info);
       const rawVersion = typeof info.version === 'string' ? info.version.trim() : '';
       if (!supportsV36) {
-        throw new XuiClientError('当前面板不支持 3x-ui 3.6 官方 API，请升级面板或删除后重新添加');
+        throw new XuiClientError('当前面板缺少统一客户端与流量接口，请检测接入能力；官方 3.4.2 及以后版本按实际接口识别');
       }
       return {
         apiProfile: 'v3.6',
@@ -213,7 +226,7 @@ export class XuiClient {
       };
     } catch (error) {
       if (error instanceof XuiClientError && (error.status === 404 || error.status === 405)) {
-        throw new XuiClientError('当前面板不支持 3x-ui 3.6 官方 API，请升级面板或删除后重新添加', error.status, error.payload);
+        throw new XuiClientError('面板未提供官方接口定义，请核对地址、权限与面板版本', error.status, error.payload);
       }
       throw error;
     }

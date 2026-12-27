@@ -5,9 +5,8 @@ import { cancelPendingReadRequests } from './api';
 const viewLoaders: Record<string, () => Promise<{ default: Component }>> = {
   '/': () => import('./views/DashboardView.vue'),
   '/customers': () => import('./views/CustomersView.vue'),
-  '/xui-servers': () => import('./views/XuiServersView.vue'),
-  '/xui-native': () => import('./views/XuiNativeView.vue'),
-  '/sui-servers': () => import('./views/SuiServersView.vue'),
+  '/panels': () => import('./views/PanelServersView.vue'),
+  '/panel-resources': () => import('./views/PanelResourcesView.vue'),
   '/nodes': () => import('./views/NodesView.vue'),
   '/network-config': () => import('./views/NetworkConfigView.vue'),
   '/sync-logs': () => import('./views/SyncLogsView.vue'),
@@ -25,7 +24,13 @@ export const routeLoadError = ref('');
 export const router = createRouter({
   history: createWebHistory(adminBasePath()),
   scrollBehavior: () => ({ top: 0 }),
-  routes: [{ path: '/socks-nodes', redirect: '/network-config?tab=library' }, ...Object.entries(viewLoaders).map(([path, component]) => ({ path, component }))]
+  routes: [
+    { path: '/socks-nodes', redirect: '/network-config?tab=library' },
+    { path: '/xui-servers', redirect: to => ({ path: '/panels', query: { ...to.query, provider: 'xui' } }) },
+    { path: '/sui-servers', redirect: to => ({ path: to.query.serverId ? '/panel-resources' : '/panels', query: { ...to.query, provider: 'sui' } }) },
+    { path: '/xui-native', redirect: to => ({ path: '/panel-resources', query: { ...to.query, provider: 'xui' } }) },
+    ...Object.entries(viewLoaders).map(([path, component]) => ({ path, component }))
+  ]
 });
 
 router.beforeEach((_to, from) => {

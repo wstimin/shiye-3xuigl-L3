@@ -75,7 +75,8 @@ export class NodesService {
   }
 
   async listPanelServers() {
-    return this.prisma.xuiServer.findMany({ select: { id: true, name: true, baseUrl: true, enabled: true, provider: true }, orderBy: { createdAt: 'desc' } });
+    const servers = await this.prisma.xuiServer.findMany({ orderBy: { createdAt: 'desc' } });
+    return servers.map(maskXuiServer);
   }
 
   async getServerSecrets(id: string) {

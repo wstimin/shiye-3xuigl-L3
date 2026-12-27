@@ -19,7 +19,7 @@ import {
 } from "../panel-fields";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from 'vue-router';
-const props = defineProps<{ createServerId?: string; networkOnly?: boolean; networkResource?: 'outbounds' | 'config' }>();
+const props = defineProps<{ createServerId?: string; resourceServerId?: string; embedded?: boolean; networkOnly?: boolean; networkResource?: 'outbounds' | 'config' }>();
 const createProtocol = ref('');
 watch(createProtocol, value => { if (value) editorRecord.value = suiInboundTemplate(value, editorRecord.value as Row); });
 const emit = defineEmits<{ saved: []; close: []; busy: [value: boolean]; protocolSelected: [value: boolean] }>();
@@ -29,8 +29,6 @@ import {
   Activity,
   ArrowLeft,
   ArrowUpRight,
-  Check,
-  ChevronRight,
   CircleAlert,
   Code2,
   Edit3,
@@ -47,7 +45,7 @@ import {
   X,
 } from "lucide-vue-next";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { suiSaveSchema, suiServerSchema, suiClientProtocols, suiClientCredentials, suiClientConfigKey } from "@shiye/shared";
+import { suiSaveSchema, suiClientProtocols, suiClientCredentials, suiClientConfigKey } from "@shiye/shared";
 import { api } from "../api";
 
 type Row = Record<string, unknown>;
@@ -77,15 +75,6 @@ const syncingId = ref('');
 const data = ref<unknown>(null);
 const status = ref<Row | null>(null);
 const checkedAt = ref("");
-const connectionDialog = ref(false);
-const editingId = ref("");
-const connection = ref({
-  name: "",
-  baseUrl: "",
-  token: "",
-  enabled: true,
-  remark: "",
-});
 const editor = ref(false);
 const editorRecord = ref<unknown>({});
 const editorOriginal = ref<unknown>({});
@@ -205,7 +194,7 @@ watch(
 
 const dialogElement = ref<HTMLDialogElement | null>(null);
 watch(
-  () => connectionDialog.value || editor.value,
+  () => editor.value,
   async (open) => {
     await nextTick();
     if (open && !props.createServerId) dialogElement.value?.showModal();
@@ -230,8 +219,9 @@ const resources = [
 const resourceLabel = computed(
   () => resources.find((item) => item.id === resource.value)?.label || "",
 );
+const separateRouting = computed(() => resource.value === 'config' && typeof (data.value as Row | null)?.configStamp === 'string');
 const writable = computed(() =>
-  [
+  !separateRouting.value && [
     "clients",
     "inbounds",
     "outbounds",
@@ -265,13 +255,6 @@ function routeConditions(rule: Row) {
 const filtered = computed(() =>
   rows.value.filter((row) =>
     JSON.stringify(row).toLowerCase().includes(search.value.toLowerCase()),
-  ),
-);
-const filteredServers = computed(() =>
-  servers.value.filter((server) =>
-    `${server.name} ${server.baseUrl}`
-      .toLowerCase()
-      .includes(search.value.toLowerCase()),
   ),
 );
 const core = computed(() => status.value?.sbd as Row | undefined);
@@ -312,83 +295,6 @@ async function loadServers() {
     loading.value = false;
   }
 }
-async function openConnection(server?: ServerConnection) {
-  editingId.value = server?.id || "";
-  connection.value = {
-    name: server?.name || "",
-    baseUrl: server?.baseUrl || "",
-    token: "",
-    enabled: server?.enabled ?? true,
-    remark: server?.remark || "",
-  };
-  editorError.value = "";
-  if (server) {
-    try {
-      const saved = await api<{ token: string }>(`/api/admin/sui-servers/${server.id}/secrets`);
-      if (editingId.value !== server.id) return;
-      connection.value.token = saved.token;
-    } catch (cause) { editorError.value = message(cause); }
-  }
-  connectionDialog.value = true;
-}
-async function saveConnection() {
-  const parsed = suiServerSchema.safeParse(connection.value);
-  if (!parsed.success) {
-    editorError.value = parsed.error.issues[0]?.message || "请检查表单";
-    return;
-  }
-  if (!editingId.value && !connection.value.token) {
-    editorError.value = "请输入在 S-UI 管理页面生成的 访问令牌";
-    return;
-  }
-  busy.value = true;
-  editorError.value = "";
-  try {
-    await api(
-      `/api/admin/sui-servers${editingId.value ? `/${editingId.value}` : ""}`,
-      { method: editingId.value ? "PATCH" : "POST", body: parsed.data },
-    );
-    connection.value.token = "";
-    connectionDialog.value = false;
-    ElMessage.success("面板连接已保存");
-    await loadServers();
-  } catch (cause) {
-    editorError.value = message(cause);
-  } finally {
-    busy.value = false;
-  }
-}
-async function removeConnection(server: ServerConnection) {
-  try {
-    await ElMessageBox.confirm(
-      `移除「${server.name}」的本地连接？远端配置将保留。`,
-      "移除连接",
-      { type: "warning", confirmButtonText: "移除", cancelButtonText: "取消" },
-    );
-  } catch {
-    return;
-  }
-  busy.value = true;
-  try {
-    await api(`/api/admin/sui-servers/${server.id}`, { method: "DELETE" });
-    await loadServers();
-  } catch (cause) {
-    ElMessage.error(message(cause));
-  } finally {
-    busy.value = false;
-  }
-}
-async function testConnection(server: ServerConnection) {
-  busy.value = true;
-  try {
-    await api(`/api/admin/sui-servers/${server.id}/test`, { method: "POST" });
-    ElMessage.success(`${server.name} 连接正常`);
-  } catch (cause) {
-    ElMessage.error(message(cause));
-  } finally {
-    busy.value = false;
-  }
-}
 function enter(server: ServerConnection) {
   selected.value = server;
   resource.value = props.networkOnly ? props.networkResource || 'outbounds' : 'clients';
@@ -416,14 +322,6 @@ async function syncPanel(server: ServerConnection) {
 function selectNetworkPanel(event: Event) {
   const panel = servers.value.find(item => item.id === (event.target as HTMLSelectElement).value);
   if (panel) enter(panel);
-}
-function back() {
-  readVersion++;
-  selected.value = null;
-  data.value = null;
-  search.value = "";
-  error.value = "";
-  loading.value = false;
 }
 async function refresh() {
   if (!selected.value) return;
@@ -743,7 +641,7 @@ async function control(
 }
 onMounted(async () => {
   await loadServers();
-  const panel = servers.value.find(item => item.id === (props.createServerId || route.query.serverId)) || (props.networkOnly ? servers.value.find(item => item.enabled) : undefined);
+  const panel = servers.value.find(item => item.id === (props.createServerId || props.resourceServerId || route.query.serverId)) || (props.networkOnly ? servers.value.find(item => item.enabled) : undefined);
   if (!panel) {
     if (props.createServerId && !error.value) error.value = '未找到所选面板，请关闭后重新选择。';
     return;
@@ -764,7 +662,7 @@ onMounted(async () => {
 <template>
   <div class="panel-hub" :class="{ 'inbound-create-inline': createServerId }">
     <template v-if="!createServerId">
-    <header v-if="!networkOnly" class="hub-heading">
+    <header v-if="!networkOnly && !embedded" class="hub-heading">
       <div>
         <div class="eyebrow">sing-box · 面板管理</div>
         <h1>
@@ -782,30 +680,12 @@ onMounted(async () => {
       <div class="hub-actions">
         <button v-if="selected" class="hub-button" :disabled="busy || loading || !selected.enabled" @click="syncPanel(selected)"><RefreshCw :size="16" :class="{ spinning: syncingId === selected.id }" />同步面板</button>
         <router-link v-if="route.query.from === 'services'" class="hub-button" to="/nodes"><ArrowLeft :size="16" />返回服务入站</router-link>
-        <button
-          v-if="selected"
-          class="hub-button"
-          :disabled="busy"
-          @click="back"
-        >
-          <ArrowLeft :size="16" />面板列表</button
-        ><button
-          class="hub-button"
-          :disabled="loading || busy"
-          @click="selected ? refresh() : loadServers()"
-        >
-          <RefreshCw :size="16" :class="{ spinning: loading }" />刷新</button
-        ><button
-          v-if="!selected"
-          class="hub-button primary"
-          @click="openConnection()"
-        >
-          <Plus :size="17" />接入面板
-        </button>
+        <button class="hub-button" :disabled="loading || busy" @click="selected ? refresh() : loadServers()"><RefreshCw :size="16" />刷新</button>
+        <router-link class="hub-button" to="/panels">面板连接</router-link>
       </div>
     </header>
-    <div v-else class="sui-network-toolbar">
-      <label>S-UI 面板<select aria-label="选择 S-UI 面板" :value="selected?.id || ''" :disabled="busy || loading" @change="selectNetworkPanel"><option value="" disabled>请选择面板</option><option v-for="server in servers" :key="server.id" :value="server.id" :disabled="!server.enabled">{{ server.name }}</option></select></label>
+    <div v-if="networkOnly" class="sui-network-toolbar">
+      <label v-if="!resourceServerId">S-UI 面板<select aria-label="选择 S-UI 面板" :value="selected?.id || ''" :disabled="busy || loading" @change="selectNetworkPanel"><option value="" disabled>请选择面板</option><option v-for="server in servers" :key="server.id" :value="server.id" :disabled="!server.enabled">{{ server.name }}</option></select></label>
       <span v-if="checkedAt" class="muted-text">最近读取 {{ checkedAt }}</span>
       <div class="hub-actions"><button class="hub-button" :disabled="busy || loading" @click="selected ? refresh() : loadServers()"><RefreshCw :size="16" :class="{ spinning: loading }" />刷新资源</button><button v-if="selected" class="hub-button" :disabled="busy || loading || !selected.enabled" @click="syncPanel(selected)"><RefreshCw :size="16" :class="{ spinning: syncingId === selected.id }" />同步面板</button></div>
     </div>
@@ -815,137 +695,7 @@ onMounted(async () => {
         重试
       </button>
     </div>
-    <template v-if="!selected">
-      <div v-if="!networkOnly" class="hub-summary">
-        <article>
-          <span>已接入面板</span
-          ><strong>{{ servers.length }}<small>个</small></strong
-          ><Server :size="24" />
-        </article>
-        <article>
-          <span>已启用连接</span
-          ><strong
-            >{{ servers.filter((s) => s.enabled).length
-            }}<small>个</small></strong
-          ><Check :size="24" />
-        </article>
-        <article>
-          <span>核心引擎</span><strong>sing-box</strong><Network :size="24" />
-        </article>
-      </div>
-      <section class="hub-card">
-        <div class="hub-toolbar">
-          <h2>
-            面板连接 <span class="count-badge">{{ servers.length }}</span>
-          </h2>
-          <label class="hub-search"
-            ><Search :size="16" /><input
-              v-model="search"
-              aria-label="搜索 S-UI 面板"
-              placeholder="搜索名称或地址…"
-          /></label>
-        </div>
-        <div v-if="loading" class="hub-empty" role="status">
-          <RefreshCw class="spinning" :size="26" />
-          <p>正在读取面板连接…</p>
-        </div>
-        <div v-else-if="!servers.length && !error" class="hub-empty">
-          <div class="empty-icon"><Server :size="30" /></div>
-          <h3>接入你的第一个 S-UI 面板</h3>
-          <p>准备面板访问地址和 访问令牌，即可开始管理。</p>
-          <button class="hub-button primary" @click="openConnection()">
-            <Plus :size="16" />接入面板</button
-          ><span class="empty-note">支持自定义路径 · 凭据加密存储</span>
-        </div>
-        <div v-else class="hub-table-wrap">
-          <table class="hub-table hub-connections resource-table" aria-label="S-UI 面板连接列表">
-            <thead>
-              <tr>
-                <th>面板</th>
-                <th>访问地址</th>
-                <th>状态</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="server in filteredServers" :key="server.id">
-                <td>
-                  <div class="hub-entity">
-                    <span class="hub-avatar"><Server :size="20" /></span>
-                    <div>
-                      <strong>{{ server.name }}</strong
-                      ><small>{{ server.remark || "sing-box 管理面板" }}</small>
-                    </div>
-                  </div>
-                </td>
-                <td class="mono">{{ server.baseUrl }}</td>
-                <td>
-                  <span class="status-pill" :class="{ off: !server.enabled }"
-                    ><i></i>{{ server.enabled ? "已启用" : "已停用" }}</span
-                  >
-                </td>
-                <td>
-                  <div class="hub-actions">
-                    <button
-                      class="hub-link"
-                      :disabled="!server.enabled || busy"
-                      @click="syncPanel(server)"
-                    ><RefreshCw :size="14" :class="{ spinning: syncingId === server.id }" />同步面板</button>
-                    <button
-                      class="hub-link"
-                      :disabled="busy"
-                      @click="testConnection(server)"
-                    >
-                      测试连接</button
-                    ><button
-                      class="hub-link"
-                      :disabled="!server.enabled || busy"
-                      @click="enter(server)"
-                    >
-                      管理 <ChevronRight :size="14" /></button
-                    ><button
-                      class="icon-button"
-                      :disabled="busy"
-                      :aria-label="`编辑 ${server.name}`"
-                      @click="openConnection(server)"
-                    >
-                      <Edit3 :size="16" /></button
-                    ><button
-                      class="icon-button danger"
-                      :disabled="busy"
-                      :aria-label="`移除 ${server.name}`"
-                      @click="removeConnection(server)"
-                    >
-                      <Trash2 :size="16" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="!filteredServers.length">
-                <td colspan="4" class="table-empty">没有匹配的面板</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <aside v-if="!networkOnly" class="hub-guide">
-        <ShieldCheck :size="22" />
-        <div>
-          <strong>连接前，准备好这两项</strong>
-          <p>
-            在 S-UI「管理」页面生成 访问令牌；复制包含面板路径的完整地址，例如
-            https://panel.example.com:2095/app/。
-          </p>
-          <a
-            href="https://github.com/alireza0/s-ui/wiki/API-Documentation"
-            target="_blank"
-            rel="noreferrer"
-            >查看官方接入文档 <ArrowUpRight :size="13"
-          /></a>
-        </div>
-        <span class="soft-badge">API v2</span>
-      </aside>
-    </template>
+    <div v-if="!selected" class="hub-empty" role="status"><p>{{ loading ? '正在读取面板…' : '请选择面板查看资源。' }}</p><router-link class="hub-button" to="/panels">管理面板连接</router-link></div>
     <template v-else>
       <div v-if="!networkOnly" class="hub-summary">
         <article>
@@ -971,6 +721,7 @@ onMounted(async () => {
         </article>
       </div>
       <section class="hub-card">
+        <div v-if="separateRouting" class="hub-alert" role="status">此版本使用独立路由与 DNS 资源，当前整体路由编辑尚未适配。已停用该编辑入口，避免提交不兼容配置。</div>
         <div v-if="!networkOnly" class="hub-resource-nav" role="tablist" aria-label="面板资源">
           <button
             v-for="item in resources"
@@ -1132,7 +883,7 @@ onMounted(async () => {
         <div v-else-if="networkOnly && resource === 'config'" class="hub-table-wrap">
           <table class="hub-table resource-table" aria-label="S-UI 路由列表">
             <thead><tr><th>规则 / 顺序</th><th>关联入站</th><th>匹配条件</th><th>目标出站</th><th>操作</th></tr></thead>
-            <tbody><tr v-for="(rule, index) in networkRules" :key="index"><td>规则 {{ index + 1 }}<small class="resource-note">{{ ({ route: '转发', reject: '拒绝', sniff: '流量识别', resolve: '解析地址', 'hijack-dns': 'DNS 处理' } as Record<string, string>)[String(rule.action)] || '转发' }}</small></td><td>{{ Array.isArray(rule.inbound) && rule.inbound.length ? rule.inbound.join('、') : '全部入站' }}</td><td>{{ routeConditions(rule) }}</td><td>{{ rule.outbound || '按规则处理' }}</td><td><button class="hub-link" @click="editResource()">编辑</button></td></tr><tr v-if="!networkRules.length"><td colspan="5" class="table-empty">暂无路由规则，可在编辑配置中添加。</td></tr></tbody>
+            <tbody><tr v-for="(rule, index) in networkRules" :key="index"><td>规则 {{ index + 1 }}<small class="resource-note">{{ ({ route: '转发', reject: '拒绝', sniff: '流量识别', resolve: '解析地址', 'hijack-dns': 'DNS 处理' } as Record<string, string>)[String(rule.action)] || '转发' }}</small></td><td>{{ Array.isArray(rule.inbound) && rule.inbound.length ? rule.inbound.join('、') : '全部入站' }}</td><td>{{ routeConditions(rule) }}</td><td>{{ rule.outbound || '按规则处理' }}</td><td><button v-if="writable" class="hub-link" @click="editResource()">编辑</button></td></tr><tr v-if="!networkRules.length"><td colspan="5" class="table-empty">{{ separateRouting ? '规则由远端独立资源管理，当前整体配置不包含规则列表。' : '暂无路由规则，可在编辑配置中添加。' }}</td></tr></tbody>
             <tfoot><tr><td colspan="5">默认出站：{{ networkRoute?.final || '自动选择' }}</td></tr></tfoot>
           </table>
         </div>
@@ -1178,6 +929,7 @@ onMounted(async () => {
           >
             重启核心</button
           ><button
+            v-if="typeof core?.maintenance === 'boolean'"
             class="hub-button"
             :disabled="busy || !status"
             @click="control('maintenance')"
@@ -1200,11 +952,11 @@ onMounted(async () => {
     <div v-if="createServerId && !editor && !error" class="hub-empty" role="status">正在准备入站表单…</div>
     <component
       :is="createServerId ? 'div' : 'dialog'"
-      v-if="connectionDialog || editor"
+      v-if="editor"
       ref="dialogElement"
       :class="createServerId ? 'inbound-create-content' : 'hub-overlay'"
-      @click.self="!createServerId && !busy && ((connectionDialog = false), (editor = false))"
-      @cancel.prevent="!busy && ((connectionDialog = false), (editor = false))"
+      @click.self="!createServerId && !busy && (editor = false)"
+      @cancel.prevent="!busy && (editor = false)"
     >
       <section
         :class="[createServerId ? 'inbound-create-form' : 'hub-dialog', { wide: editor }]"
@@ -1217,11 +969,7 @@ onMounted(async () => {
             <div class="eyebrow">S-UI WORKSPACE</div>
             <h2 id="sui-dialog-title">
               {{
-                connectionDialog
-                  ? editingId
-                    ? "编辑面板连接"
-                    : "接入 S-UI 面板"
-                  : (editorAction === "new" ? "新建" : "编辑") + resourceLabel
+                (editorAction === "new" ? "新建" : "编辑") + resourceLabel
               }}
             </h2>
           </div>
@@ -1230,77 +978,14 @@ onMounted(async () => {
             aria-label="关闭对话框"
             :disabled="busy"
             @click="
-              connectionDialog = false;
               editor = false;
             "
           >
             <X :size="20" />
           </button>
         </header>
-        <form
-          v-if="connectionDialog"
-          class="hub-form"
-          @submit.prevent="saveConnection"
-        >
-          <label
-            >面板名称<input
-              v-model="connection.name"
-              autofocus
-              required
-              maxlength="120"
-              placeholder="例如：香港 · 主节点"
-          /></label>
-          <label
-            >面板地址<input
-              v-model="connection.baseUrl"
-              required
-              type="url"
-              placeholder="https://panel.example.com:2095/app/"
-            /><small>包含端口与面板路径，无需填写 /apiv2。</small></label
-          >
-          <label
-            >访问令牌<input
-              v-model="connection.token"
-              type="text"
-              autocomplete="new-password"
-              :required="!editingId"
-              :placeholder="
-                editingId
-                  ? '留空保留已保存的 Token'
-                  : '输入在 S-UI 管理页面生成的 Token'
-              "
-            /><small>加密存储，保存后不再返回浏览器。</small></label
-          >
-          <label
-            >备注<input
-              v-model="connection.remark"
-              maxlength="2000"
-              placeholder="可选，用于识别用途或区域"
-          /></label>
-          <label class="hub-checkbox"
-            ><input
-              v-model="connection.enabled"
-              type="checkbox"
-            />启用面板连接</label
-          >
-          <p v-if="editorError" class="form-error" role="alert">
-            {{ editorError }}
-          </p>
-          <footer>
-            <button
-              type="button"
-              class="hub-button"
-              :disabled="busy"
-              @click="connectionDialog = false"
-            >
-              取消</button
-            ><button class="hub-button primary" :disabled="busy || outboundBusy">
-              {{ busy ? "保存中…" : "保存连接" }}
-            </button>
-          </footer>
-        </form>
         <label v-if="createServerId && editor" class="hub-form" style="margin-bottom: 20px">入站协议<select v-model="createProtocol" aria-label="新建入站协议" :disabled="busy"><option value="" disabled>请选择协议</option><option v-for="protocol in editorSchema.properties?.type?.enum" :key="String(protocol)" :value="String(protocol)">{{ String(protocol).toLowerCase() }}</option></select></label>
-        <form v-if="!connectionDialog && (!createServerId || createProtocol)" class="hub-form" @submit.prevent="saveResource">
+        <form v-if="!createServerId || createProtocol" class="hub-form" @submit.prevent="saveResource">
           <template v-if="resource === 'clients'">
             <div class="hub-form-grid">
               <label

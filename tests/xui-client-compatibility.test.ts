@@ -47,8 +47,8 @@ test('missing official 3.6 OpenAPI rejects the panel with a Chinese version erro
     fetchImpl: async () => jsonResponse(openApiDocument({ '/panel/api/clients/add': {} }))
   });
 
-  await assert.rejects(() => missingDocument.detectCapabilities(), /不支持 3x-ui 3\.6 官方 API/);
-  await assert.rejects(() => incompleteDocument.detectCapabilities(), /不支持 3x-ui 3\.6 官方 API/);
+  await assert.rejects(() => missingDocument.detectCapabilities(), /统一客户端|官方接口定义/);
+  await assert.rejects(() => incompleteDocument.detectCapabilities(), /统一客户端|官方接口定义/);
 });
 
 test('3.6 capability detection rejects a panel without official client traffic reads', async () => {
@@ -59,7 +59,7 @@ test('3.6 capability detection rejects a panel without official client traffic r
     fetchImpl: async () => jsonResponse(openApiDocument(paths))
   });
 
-  await assert.rejects(() => client.detectCapabilities(), /不支持 3x-ui 3\.6 官方 API/);
+  await assert.rejects(() => client.detectCapabilities(), /统一客户端|官方接口定义/);
 });
 
 test('official 3.6 client and inbound operations use only the documented paths', async () => {
