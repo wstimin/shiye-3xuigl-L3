@@ -1,11 +1,11 @@
-/* Shared warm neutral palette. Component styles consume these tokens in both themes. */
+/* Shared layout and theme palette. Component styles consume these tokens in both themes. */
 :root {
   color-scheme: light;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   font-family: var(--font-sans);
   font-synthesis: none;
   --bg: #f7f8fa; --surface: #ffffff; --surface-soft: #f1f3f5; --text: #242930; --muted: #606975; --border: #e0e4e9; --border-strong: #bfc6ce;
-  --primary: #c9a227; --primary-hover: #b8911f; --primary-strong: #806313; --primary-soft: #f6efd9; --on-primary: #211b0c;
+  --primary: #ffca42; --primary-hover: #edb632; --primary-strong: #865900; --primary-soft: #f6efd9; --on-primary: #211b0c;
   --success: #356d55; --success-soft: #eaf3ed; --warning: #875b14; --warning-soft: #fbf0d9; --danger: #ac3934; --danger-soft: #fbecea; --info: #4c6580; --info-soft: #edf1f6;
   --on-status: #ffffff; --overlay: #15191f99; --shadow: 0 8px 28px -18px #1d293940; --shadow-subtle: 0 1px 3px #1d293908;
   --field-bg: #ffffff; --field-border: #8a94a2; --field-hover: #606c7b; --field-placeholder: #66717f;
@@ -23,10 +23,19 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #14171b; --surface: #1d2127; --surface-soft: #272d35; --text: #edf0f4; --muted: #afb8c5; --border: #343b45; --border-strong: #626e7c;
-  --primary: #e0b83a; --primary-hover: #f0c94a; --primary-strong: #e0b83a; --primary-soft: #373122; --on-primary: #211b0c;
+  --primary: #ffca42; --primary-hover: #f0c94a; --primary-strong: #e0b83a; --primary-soft: #373122; --on-primary: #211b0c;
   --success: #8bc5a8; --success-soft: #24372c; --warning: #e2bd72; --warning-soft: #3c3120; --danger: #ed958a; --danger-soft: #3e2925; --info: #aac1de; --info-soft: #29313b;
   --on-status: #211b0c; --overlay: #090c10b3; --shadow: 0 8px 28px -18px #000000b3; --shadow-subtle: 0 1px 3px #00000018;
   --field-bg: #171b20; --field-border: #778595; --field-hover: #b6c2d0; --field-placeholder: #adb8c6;
+}
+:root[data-layout="cloud"] {
+  --bg: #f4f7fc; --surface-soft: #eef3fb; --text: #152440; --muted: #54647c; --border: #dce4f1;
+  --primary: #2459eb; --primary-hover: #1646cf; --primary-strong: #174bce; --primary-soft: #e8efff; --on-primary: white;
+  --shadow-subtle: 0 4px 14px #193e7909;
+}
+:root[data-layout="cloud"][data-theme="dark"] {
+  --bg: #0e1523; --surface: #172236; --surface-soft: #212f48; --text: #f2f6ff; --muted: #b1c1db; --border: #31425e;
+  --field-bg: #111c2d; --primary: #3264dc; --primary-hover: #2957c6; --primary-strong: #a0beff; --primary-soft: #203863;
 }
 :root .el-segmented { --el-segmented-item-selected-bg-color: var(--primary); --el-segmented-item-selected-color: var(--on-primary); }
 :root .el-checkbox-button { --el-checkbox-button-checked-bg-color: var(--primary); --el-checkbox-button-checked-border-color: var(--primary); --el-checkbox-button-checked-text-color: var(--on-primary); }
@@ -36,5 +45,8 @@
 .theme-toggle:hover, .theme-system:hover, .theme-system[aria-pressed="true"] { background: var(--surface-soft); color: var(--primary-strong); }
 .brand-emblem { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--primary-strong); overflow: hidden; flex-shrink: 0; }
 .brand-emblem img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.brand-emblem svg { width: 32px; height: 32px; }
+.brand-emblem:has(svg) { background:var(--primary); color:var(--on-primary); border:0 }
+.brand-emblem svg { width: 90%; height: 90%; }
+dialog:modal:not(.hub-overlay) { margin:auto; inset:0; max-height:calc(100dvh - 32px); overflow:auto; }
+body:has(dialog:modal) { overflow:hidden }
 @media (max-width: 600px) { .theme-toggle span { display: none; } .theme-toggle, .theme-system { padding: 7px; } }

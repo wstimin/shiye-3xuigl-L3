@@ -2,6 +2,9 @@ import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
 import type { ZodIssue, ZodSchema } from 'zod';
 
 const fieldLabels: Record<string, string> = {
+  username: '用户名',
+  currentPassword: '当前密码',
+  newPassword: '新密码',
   serviceNodeId: '服务节点',
   clientName: '客户端名称',
   xuiEmail: '官方客户端名称',

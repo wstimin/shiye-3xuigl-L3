@@ -39,7 +39,7 @@ async function resolve(row: Receipt) {
     <div><strong>外部卡密兑换</strong><p class="muted-text">核销与到账分开记录，异常兑换可核实后补账。</p></div>
     <el-button @click="show">查看兑换与补账记录</el-button>
   </div>
-  <el-dialog v-model="open" title="外部卡密兑换记录" width="1000px" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="open" title="外部卡密兑换记录" width="1000px" class="operations-dialog" destroy-on-close>
     <el-button :loading="loading" @click="load">刷新记录</el-button>
     <el-table :data="items" style="width: 100%" empty-text="暂无外部卡密兑换记录">
       <el-table-column label="用户" width="140"><template #default="{ row }">{{ row.customer?.name }}<small class="muted-text"> {{ row.customer?.loginUsername }}</small></template></el-table-column>

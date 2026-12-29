@@ -50,6 +50,8 @@ export const vpnPlanSchema = z
     price: money,
     renewalPrice: money,
     enabled: z.boolean(),
+    visibility: z.enum(['all', 'include', 'exclude']).optional(),
+    customerIds: z.array(z.string().trim().min(1).max(64)).optional(),
     sortOrder: z.coerce.number().int().min(0).max(100000),
     trafficPacks: z
       .array(
@@ -62,6 +64,11 @@ export const vpnPlanSchema = z
       )
       .max(20),
   })
+  .refine(({ visibility, customerIds }) => {
+    if (!visibility) return customerIds === undefined;
+    if (visibility === 'all') return !customerIds?.length;
+    return !!customerIds?.length && new Set(customerIds).size === customerIds.length;
+  }, '请检查套餐可见范围和所选用户')
   .refine(
     (value) => new Set(value.trafficPacks.map((pack) => pack.id)).size === value.trafficPacks.length,
     '流量包标识不能重复',

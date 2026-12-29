@@ -43,6 +43,7 @@ type Customer = {
   id: string;
   name: string;
   loginUsername: string;
+  purchaseLimit: number | null;
   email?: string | null;
   phone?: string | null;
   balance: string;
@@ -104,7 +105,7 @@ const balanceDialogVisible = ref(false);
 const customerNodeDialogVisible = ref(false);
 const remoteClientDialogVisible = ref(false);
 const savedCustomerPassword = ref('');
-const customerForm = reactive({ name: '', loginUsername: '', loginPassword: '', email: '', phone: '', balance: 0, status: 'active' as 'active' | 'disabled', remark: '' });
+const customerForm = reactive({ name: '', loginUsername: '', loginPassword: '', email: '', phone: '', balance: 0, purchaseLimit: null as number | null, status: 'active' as 'active' | 'disabled', remark: '' });
 const bindForm = reactive({ customerId: '', serviceNodeId: '', expireAt: defaultExpireAt(), trafficLimitGb: undefined as number | undefined });
 const nodeEditForm = reactive({ customerId: '', customerNodeId: '', serviceNodeId: '', expireAt: '', trafficLimitGb: undefined as number | undefined });
 const remoteClientForm = reactive({ serviceNodeId: '', email: '', clientName: '', mode: 'edit' as 'create' | 'edit', expireAt: '', trafficLimitGb: 0, enabled: true });
@@ -592,6 +593,7 @@ async function editCustomer(customer: Customer) {
     email: customer.email || '',
     phone: customer.phone || '',
     balance: Number(customer.balance),
+    purchaseLimit: customer.purchaseLimit ?? null,
     status: customer.status,
     remark: customer.remark || ''
   });
@@ -660,7 +662,7 @@ async function toggleCustomerStatus(customer: Customer, enabled: boolean | strin
 function resetCustomerForm() {
   savedCustomerPassword.value = '';
   editingCustomerId.value = '';
-  Object.assign(customerForm, { name: '', loginUsername: '', loginPassword: '', email: '', phone: '', balance: 0, status: 'active', remark: '' });
+  Object.assign(customerForm, { name: '', loginUsername: '', loginPassword: '', email: '', phone: '', balance: 0, purchaseLimit: null, status: 'active', remark: '' });
 }
 
 function remoteControlLabel(mode: CustomerNode['remoteControl']) {
@@ -861,7 +863,7 @@ onMounted(loadCustomers);
             <span class="customer-card-avatar">{{ customerInitial(customer) }}</span>
             <div>
               <strong>{{ customer.name }}</strong>
-              <span>@{{ customer.loginUsername }}</span>
+              <span>@{{ customer.loginUsername }}<template v-if="customer.purchaseLimit"> · 限购 {{ customer.purchaseLimit }} 份</template></span>
             </div>
           </div>
           <span class="customer-status-chip" :class="customer.status === 'active' ? 'is-active' : 'is-disabled'"><i></i>{{ customer.status === 'active' ? '启用' : '禁用' }}</span>
@@ -933,13 +935,12 @@ onMounted(loadCustomers);
     </footer>
   </div>
 
-  <el-dialog
+  <el-dialog align-center
     v-model="customerNodeDialogVisible"
     class="customer-dialog customer-node-dialog"
     :title="selectedCustomerForNodes ? `${selectedCustomerForNodes.name} 的绑定节点` : '绑定节点'"
     width="960px"
     destroy-on-close
-    align-center
   >
     <template v-if="selectedCustomerForNodes">
       <div class="customer-node-dialog-head">
@@ -1007,7 +1008,7 @@ onMounted(loadCustomers);
     </template>
   </el-dialog>
 
-  <el-dialog v-model="remoteClientDialogVisible" class="customer-dialog" :title="remoteClientForm.mode === 'create' ? '创建共享官方客户端' : '设置共享官方客户端'" width="680px" destroy-on-close>
+  <el-dialog align-center v-model="remoteClientDialogVisible" class="customer-dialog" :title="remoteClientForm.mode === 'create' ? '创建共享官方客户端' : '设置共享官方客户端'" width="680px" destroy-on-close>
     <div class="customer-dialog-intro"><ServerOff :size="18" /><div><strong>{{ remoteClientForm.mode === 'create' ? '在官方入站中创建客户端' : '更新官方客户端设置' }}</strong><span>该客户端归服务入站所有，名称、到期、额度和启停会影响此节点下所有绑定用户。</span></div></div>
     <el-form :model="remoteClientForm" label-width="104px" class="dialog-form-grid customer-dialog-form">
       <el-form-item label="客户端标识" class="form-item-full"><el-input v-model="remoteClientForm.email" maxlength="160" placeholder="例如：hk-premium，可在官方面板中识别" /></el-form-item>
@@ -1024,7 +1025,7 @@ onMounted(loadCustomers);
     </template>
   </el-dialog>
 
-  <el-dialog v-model="customerDialogVisible" class="customer-dialog" :title="editingCustomerId ? '编辑用户' : '新增用户'" width="720px" destroy-on-close>
+  <el-dialog align-center v-model="customerDialogVisible" class="customer-dialog" :title="editingCustomerId ? '编辑用户' : '新增用户'" width="720px" destroy-on-close>
     <div class="customer-dialog-intro"><UserRound :size="18" /><div><strong>{{ editingCustomerId ? '编辑账户资料' : '创建面板用户' }}</strong><span>填写真实登录资料、联系方式、余额和账户状态。</span></div></div>
     <el-form :model="customerForm" label-width="82px" class="dialog-form-grid customer-dialog-form">
       <el-form-item label="名称"><el-input v-model="customerForm.name" /></el-form-item>
@@ -1039,6 +1040,16 @@ onMounted(loadCustomers);
       <el-form-item label="手机"><el-input v-model="customerForm.phone" /></el-form-item>
       <el-form-item v-if="!editingCustomerId" label="初始余额"><el-input-number v-model="customerForm.balance" :min="0" :precision="2" style="width: 100%" /></el-form-item>
       <el-form-item label="状态"><el-select v-model="customerForm.status" style="width: 100%"><el-option label="启用" value="active" /><el-option label="禁用" value="disabled" /></el-select></el-form-item>
+      <el-form-item label="购买上限" class="form-item-full">
+        <el-space wrap>
+          <el-switch aria-label="限制购买数量" :model-value="customerForm.purchaseLimit !== null" @change="customerForm.purchaseLimit = $event ? 1 : null" />
+          <template v-if="customerForm.purchaseLimit !== null">
+            最多同时持有 <el-input-number v-model="customerForm.purchaseLimit" :min="1" :max="100000" :precision="0" :value-on-clear="1" aria-label="最多持有份数" /> 份
+          </template>
+          <span v-else>不限数量</span>
+        </el-space>
+        <small style="width:100%">跨服务器统计，含开通中和续费保留期。续费已有名额、加购流量不占新名额。</small>
+      </el-form-item>
       <el-form-item label="备注" class="form-item-full"><el-input v-model="customerForm.remark" type="textarea" :rows="3" placeholder="可填写用户说明" /></el-form-item>
     </el-form>
     <template #footer>
@@ -1047,7 +1058,7 @@ onMounted(loadCustomers);
     </template>
   </el-dialog>
 
-  <el-dialog v-model="bindDialogVisible" class="customer-dialog" title="绑定服务入站" width="680px" destroy-on-close>
+  <el-dialog align-center v-model="bindDialogVisible" class="customer-dialog" title="绑定服务入站" width="680px" destroy-on-close>
     <div class="customer-dialog-intro"><Link2 :size="18" /><div><strong>选择用户和服务入站即可完成绑定</strong><span>这里只建立本地用户授权，直接使用服务入站已有的官方客户端，同步到期与启用授权，不会创建新的远端账号。</span></div></div>
     <el-form :model="bindForm" label-width="104px" class="dialog-form-grid customer-dialog-form">
       <el-form-item label="用户">
@@ -1079,7 +1090,7 @@ onMounted(loadCustomers);
     </template>
   </el-dialog>
 
-  <el-dialog v-model="editNodeDialogVisible" class="customer-dialog" title="编辑绑定节点" width="760px" destroy-on-close>
+  <el-dialog align-center v-model="editNodeDialogVisible" class="customer-dialog" title="编辑绑定节点" width="760px" destroy-on-close>
     <div class="customer-dialog-intro"><Edit3 :size="18" /><div><strong>更新绑定资料</strong><span>这里只更新本地授权；切换服务节点时会读取目标节点已有客户端，不创建或修改官方账号。</span></div></div>
     <el-form :model="nodeEditForm" label-width="104px" class="dialog-form-grid customer-dialog-form">
       <el-form-item label="服务节点">
@@ -1105,7 +1116,7 @@ onMounted(loadCustomers);
     </template>
   </el-dialog>
 
-  <el-dialog v-model="balanceDialogVisible" class="customer-dialog" title="调整余额" width="680px" destroy-on-close>
+  <el-dialog align-center v-model="balanceDialogVisible" class="customer-dialog" title="调整余额" width="680px" destroy-on-close>
     <div class="customer-dialog-intro"><Wallet :size="18" /><div><strong>账户余额变更</strong><span>支持增加、扣减或直接设置余额，变更会记录到财务流水。</span></div></div>
     <el-form :model="balanceForm" label-width="82px" class="dialog-form-grid customer-dialog-form">
       <el-form-item label="用户">

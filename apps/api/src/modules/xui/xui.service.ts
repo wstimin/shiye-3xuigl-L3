@@ -1,3 +1,5 @@
+import { personalRoute, type Outbound } from '../vpn/vpn-outbound.js';
+import { personalTag, outboundMatches } from '../nodes/outbound-config.js';
 import { buildLocalShareLink, shareLinkHost, shareLinkEndpoints, shareTransport } from './share-links.js';
 import { normalizeBase64, readableIdentifier, xuiObject, parseMaybeJson, stringValue, truncateText, hostFromUrl, positiveInteger, stringList } from './xui-values.js';
 import { parseOutboundInput, applySingleOutboundName, importedOutboundTag } from './outbound-import.js';
@@ -8,7 +10,7 @@ import { assertNativeBusinessMutation } from './native-business.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadGatewayException, BadRequestException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type ServiceNode, type XuiServer } from '@prisma/client';
-import { networkRouteUpsertSchema, outboundImportPreviewSchema, outboundImportSchema, remoteClientCreateSchema, remoteClientPatchSchema, xuiServerUpsertSchema } from '@shiye/shared';
+import { defaultRealityMinVersion, networkRouteUpsertSchema, outboundImportPreviewSchema, outboundImportSchema, remoteClientCreateSchema, remoteClientPatchSchema, xuiServerUpsertSchema } from '@shiye/shared';
 import type { z } from 'zod';
 import { XuiClient, XuiClientError, type XuiApiProfile, xuiErrorDetail } from '@shiye/xui-client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -298,6 +300,28 @@ export class XuiService {
     if (!server || server.provider !== 'xui' || !server.enabled) throw new BadRequestException('3x-ui 面板不存在或已停用');
     const state = await this.loadXrayState(server);
     return (Array.isArray(state.setting.outbounds) ? state.setting.outbounds : []).map(xuiObject);
+  }
+
+  async setPersonalOutbound(serverId: string, name: string, input: Outbound) {
+    return this.withPanelXrayLock(serverId, async () => {
+      const server = await this.prisma.xuiServer.findUniqueOrThrow({ where: { id: serverId } });
+      if (!server.enabled || server.provider !== 'xui') throw Error('面板不可用');
+      const state = await this.loadXrayState(server);
+      const { outbounds, routing } = state.setting;
+      const rules = xuiObject(routing).rules ?? [];
+      if (!Array.isArray(outbounds) || !outbounds.length || !Array.isArray(rules) ||
+          (routing != null && (typeof routing !== 'object' || Array.isArray(routing)))) throw Error('无有效路由配置');
+      const change = personalRoute('xui', name, input, outbounds, rules);
+      const { tag, outbound, rule, position, nextRules, otherOutbounds } = change;
+      if (JSON.stringify({ ...state.setting, outbounds: [], routing: { ...xuiObject(routing), rules: [] } }).includes(JSON.stringify(tag)))
+        throw Error('专属出站被外部引用');
+      state.setting.outbounds = [...otherOutbounds, outbound];
+      state.setting.routing = { ...xuiObject(routing), rules: nextRules };
+      await this.writeAndVerifyXrayState(serverId, state, [tag], [], undefined, undefined, {
+        expectedRoute: { fingerprint: this.configFingerprint(rule), index: position },
+        expectedOutbound: outbound,
+      });
+    });
   }
 
   async confirmInboundOutbound(localId: string, outbound: Record<string, unknown>) {
@@ -1812,7 +1836,7 @@ export class XuiService {
     const syncedAt = new Date();
     const remoteOutbounds = (Array.isArray(setting.outbounds) ? setting.outbounds : [])
       .map((item) => xuiObject(item))
-      .filter((item) => stringValue(item.tag));
+      .filter((item) => stringValue(item.tag) && !personalTag(item.tag));
     const existingOutbounds = await this.prisma.networkOutbound.findMany({ where: { serverId } });
     const existingOutboundByTag = new Map(existingOutbounds.map((item) => [item.tag, item]));
     const remoteOutboundTags = new Set<string>();
@@ -1880,6 +1904,7 @@ export class XuiService {
 
     for (let index = 0; index < remoteRules.length; index += 1) {
       const rule = remoteRules[index]!;
+      if (personalTag(rule.outboundTag)) continue;
       const fingerprint = this.configFingerprint(rule);
       const occurrence = (fingerprintOccurrences.get(fingerprint) || 0) + 1;
       fingerprintOccurrences.set(fingerprint, occurrence);
@@ -3467,6 +3492,7 @@ export class XuiService {
     expectedRouteFingerprint?: string,
     absentRouteFingerprint?: string,
     routeVerification: {
+      expectedOutbound?: Record<string, unknown>;
       expectedRoute?: { fingerprint: string; index: number | null };
       expectedRoutes?: Array<{ fingerprint: string; index: number }>;
       expectedRouteFingerprintCount?: { fingerprint: string; count: number };
@@ -3516,6 +3542,9 @@ export class XuiService {
       const verifiedRoot = xuiObject(xuiObject(verifiedPayload).obj || xuiObject(verifiedPayload).data || verifiedPayload);
       const verified = xuiObject(verifiedRoot.xraySetting ?? verifiedRoot);
       const tags = new Set((Array.isArray(verified.outbounds) ? verified.outbounds : []).map((item) => stringValue(xuiObject(item).tag)).filter(Boolean));
+      const expected = routeVerification.expectedOutbound;
+      if (expected && !(Array.isArray(verified.outbounds) && verified.outbounds.some(item => outboundMatches(item, expected))))
+        throw new BadGatewayException('出站配置回读不符');
       for (const tag of expectedTags) if (!tags.has(tag)) throw new BadGatewayException(`远端出站 ${tag} 写后回读失败`);
       for (const tag of absentTags) if (tags.has(tag)) throw new BadGatewayException(`远端出站 ${tag} 删除后仍然存在`);
       const rules = Array.isArray(xuiObject(verified.routing).rules) ? xuiObject(verified.routing).rules as unknown[] : [];
@@ -4036,7 +4065,7 @@ export class XuiService {
           serverNames: [serverName],
           privateKey: keys.privateKey,
           publicKey: keys.publicKey,
-          minClientVer: String(transportInput.realityMinClientVersion || '').trim(),
+          minClientVer: String(transportInput.realityMinClientVersion ?? defaultRealityMinVersion).trim(),
           maxClientVer: '',
           maxTimediff: 0,
           alpn: ['h3', 'h2', 'http/1.1'],
@@ -4676,7 +4705,7 @@ export class XuiService {
 
   private addRemoteSocksOutbound(target: Map<string, RemoteSocksOutbound>, item: unknown) {
     const outbound = xuiObject(item);
-    if (String(outbound.protocol || '').toLowerCase() !== 'socks') return;
+    if (personalTag(outbound.tag) || String(outbound.protocol || '').toLowerCase() !== 'socks') return;
     const tag = stringValue(outbound.tag);
     const settings = xuiObject(outbound.settings);
     const servers = Array.isArray(settings.servers) ? settings.servers : [];

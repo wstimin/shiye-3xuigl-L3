@@ -123,7 +123,7 @@ onUnmounted(() => { stopped = true; if (timer) clearTimeout(timer); request?.abo
     <el-alert v-if="status && unavailable" title="此部署尚未启用维护服务，需要使用新版安装程序升级一次。" type="warning" :closable="false" show-icon />
 
     <el-button v-if="running && !taskDialog" @click="dismissedTask = ''; taskDialog = true">查看{{ taskTitle }}进度</el-button>
-    <el-dialog v-model="taskDialog" :title="taskTitle" width="min(520px, calc(100vw - 32px))" align-center append-to-body :close-on-click-modal="false" @close="dismissedTask = job?.id || ''" class="maintenance-dialog">
+    <el-dialog align-center v-model="taskDialog" :title="taskTitle" width="min(520px, calc(100vw - 32px))" append-to-body :close-on-click-modal="false" @close="dismissedTask = job?.id || ''" class="maintenance-dialog">
       <div v-if="job" aria-live="polite">
       <template v-if="running && !connectionUnknown">
         <div class="maintenance-progress-copy"><strong>{{ refreshing ? '操作完成，正在自动刷新页面…' : job.message }}</strong><span>{{ percent }}%</span></div>

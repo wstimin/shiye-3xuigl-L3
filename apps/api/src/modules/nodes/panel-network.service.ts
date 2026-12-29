@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { suiClientProtocols, suiClientCredentials, suiClientConfigKey } from "@shiye/shared";
-import { isDeepStrictEqual } from "node:util";
+import { outboundMatches, personalTag, socksOutbound } from "./outbound-config.js";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -58,23 +58,7 @@ export const suiOutboundImportSchema = z.object({
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
 });
-export function outboundMatches(actual: unknown, expected: unknown): boolean {
-  if (Array.isArray(expected))
-    return (
-      Array.isArray(actual) &&
-      actual.length === expected.length &&
-      expected.every((v, i) => outboundMatches(actual[i], v))
-    );
-  if (expected && typeof expected === "object")
-    return Boolean(
-      actual &&
-        typeof actual === "object" &&
-        Object.entries(expected).every(([k, v]) =>
-          outboundMatches((actual as Row)[k], v),
-        ),
-    );
-  return isDeepStrictEqual(actual, expected);
-}
+export { outboundMatches } from "./outbound-config.js";
 const json = (x: unknown) =>
   JSON.parse(JSON.stringify(x)) as Prisma.InputJsonValue;
 const digest = (x: unknown) =>
@@ -134,35 +118,7 @@ export class PanelNetworkService {
       if (!saved || !saved.enabled)
         throw new BadRequestException("SOCKS 模板不存在或已停用");
       const password = this.encryption.decryptNullable(saved.passwordEnc);
-      const outbound =
-        provider === "sui"
-          ? {
-              type: "socks",
-              server: saved.host,
-              server_port: saved.port,
-              version: "5",
-              ...(saved.username
-                ? { username: saved.username, password: password || "" }
-                : {}),
-            }
-          : {
-              protocol: "socks",
-              settings: {
-                servers: [
-                  {
-                    address: saved.host,
-                    port: saved.port,
-                    ...(saved.username
-                      ? {
-                          users: [
-                            { user: saved.username, pass: password || "" },
-                          ],
-                        }
-                      : {}),
-                  },
-                ],
-              },
-            };
+      const outbound = socksOutbound(provider, saved.host, saved.port, saved.username, password);
       return {
         name: saved.name,
         tag: "shiye-socks-" + saved.id,
@@ -188,7 +144,7 @@ export class PanelNetworkService {
       reason?: string;
       serverId?: string;
     }[] = remote
-      .filter((r) => r.tag)
+      .filter((r) => r.tag && !personalTag(r.tag))
       .map((r) => ({
         key: "remote:" + r.tag,
         name: String(r.tag),

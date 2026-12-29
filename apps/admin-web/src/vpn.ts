@@ -2,7 +2,8 @@ import type { Order } from '../../web-shared/vpn';
 import type { vpnOfferSchema, vpnPlanSchema } from '@shiye/shared';
 import type { z } from 'zod';
 export type Settings = z.infer<typeof vpnOfferSchema>;
-export type Plan = z.infer<typeof vpnPlanSchema> & { id?: string };
+export type AudienceMember = { id: string; loginUsername: string; name: string };
+export type Plan = z.infer<typeof vpnPlanSchema> & { id?: string; audience?: AudienceMember[] };
 type Customer = { loginUsername: string };
 export type Offer = Settings & {
   id: string;

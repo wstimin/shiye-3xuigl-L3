@@ -52,6 +52,7 @@ export class CustomersService {
       data: {
         name: input.name,
         loginUsername: input.loginUsername,
+        purchaseLimit: input.purchaseLimit,
         loginPasswordHash,
         loginPasswordEnc: this.encryption.encrypt(password),
         email: input.email || null,
@@ -74,6 +75,7 @@ export class CustomersService {
       data: {
         name: input.name,
         loginUsername: input.loginUsername,
+        purchaseLimit: input.purchaseLimit,
         loginPasswordHash,
         loginPasswordEnc,
         email: input.email === undefined ? undefined : input.email || null,
@@ -189,6 +191,7 @@ const customerSelect = {
   id: true,
   name: true,
   loginUsername: true,
+  purchaseLimit: true,
   email: true,
   phone: true,
   balance: true,

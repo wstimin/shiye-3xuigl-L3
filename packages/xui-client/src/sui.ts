@@ -1,5 +1,6 @@
 /** S-UI API v2: https://github.com/alireza0/s-ui/wiki/API-Documentation */
 export const suiObjects = ['clients', 'inbounds', 'outbounds', 'endpoints', 'services', 'tls', 'config', 'settings'] as const;
+const listFields = ['inbounds', 'clients', 'outbounds', 'endpoints', 'services', 'tls', 'rules'];
 export type SuiObject = typeof suiObjects[number];
 export type SuiRecord = Record<string, unknown>;
 
@@ -27,7 +28,16 @@ export class SuiClient {
         const detail = String(payload?.msg || `HTTP ${response.status}，请检查面板地址和 Token`).split(this.options.token).join('[REDACTED]');
         throw new Error(`S-UI：${detail.slice(0, 500)}`);
       }
-      return payload.obj as T;
+      // A fresh S-UI serializes unpopulated resource lists as null.
+      const result = payload.obj;
+      const resource = endpoint.split('?')[0]!;
+      if ((resource === 'load' || listFields.includes(resource)) && result && typeof result === 'object' && !Array.isArray(result)) {
+        const record = result as SuiRecord;
+        for (const field of listFields) {
+          if (record[field] === null) record[field] = [];
+        }
+      }
+      return result as T;
     } catch (error) {
       if (controller.signal.aborted) throw new Error('S-UI 请求超时，请检查网络连接');
       if (error instanceof Error && error.message.startsWith('S-UI：')) throw error;
@@ -60,6 +70,8 @@ export class SuiClient {
   }
   async save(object: SuiObject, action: 'new' | 'edit' | 'del' | 'set', data: SuiRecord) {
     let nativeData: SuiRecord | number | string = data;
+    // S-UI requires an explicit JSON list even when a new client has no custom links.
+    if (object === 'clients' && action === 'new' && data.links == null) nativeData = { ...data, links: [] };
     if (action === 'del') {
       const id = Number(data.id);
       if (!Number.isSafeInteger(id) || id <= 0) throw new Error('S-UI 删除需要有效的资源 ID');

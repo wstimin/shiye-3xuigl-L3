@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { XuiService } from '../xui/xui.service.js';
 import { SuiService } from '../sui/sui.service.js';
 import { array, object } from './vpn-rules.js';
+import { setSuiPersonalOutbound } from '../sui/personal-outbound.js';
+import type { Outbound } from './vpn-outbound.js';
 import { clashProxy } from './vpn-subscription.js';
 
 export type SalesIdentity = {
@@ -112,6 +114,20 @@ export class VpnPanelService {
       throw Error('专属客户端授权入站已变化，需要核对');
     return { api, row: row || null, provider: 'xui' as const };
   }
+  async setOutbound(node: SalesNode, identity: SalesIdentity, input: Outbound) {
+    const remote = await this.remote(node, identity);
+    if (!remote.row || (input.mode === 'socks' && remote.row.enable !== true))
+      throw Error('远端客户端不可用');
+    if (remote.provider === 'sui') {
+      const key = Object.keys(identity.suiConfig || {})[0];
+      if (!key || object(object(remote.row.config)[key]).name !== identity.name)
+        throw Error('无法确认 S-UI 用户身份');
+      await setSuiPersonalOutbound(remote.api as Awaited<ReturnType<SuiService['client']>>, identity.name, input);
+    } else {
+      await this.xui.setPersonalOutbound(node.serverId, identity.name, input);
+    }
+  }
+
   async apply(
     node: SalesNode,
     identity: SalesIdentity,

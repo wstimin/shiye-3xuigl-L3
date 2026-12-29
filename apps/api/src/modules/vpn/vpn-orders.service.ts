@@ -8,8 +8,9 @@ import { DatabaseLockService } from '../../shared/database-lock.service.js';
 import { maintenanceBackground } from '../../shared/maintenance-state.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EncryptionService } from '../security/encryption.service.js';
-import { availability, VpnCatalog } from './vpn-catalog.service.js';
+import { availability, visiblePlan, VpnCatalog } from './vpn-catalog.service.js';
 import { VpnPanelService, type SalesIdentity } from './vpn-panel.service.js';
+import type { Outbound } from './vpn-outbound.js';
 import { afterDays, array, billingCycle, bytes, object, serverLimit, serviceState } from './vpn-rules.js';
 
 type Buy = z.infer<typeof vpnPurchaseSchema>;
@@ -76,6 +77,38 @@ export class VpnOrders {
       },
     });
   }
+  async setOutbound(customerId: string, id: string, input: Outbound) {
+    if (!customerId || !id) throw new NotFoundException('服务不存在');
+    const where = { id, customerId };
+    const source = await this.db.vpnService.findFirst({ where, select: { offer: { select: { serverId: true } } } });
+    if (!source) throw new NotFoundException('服务不存在');
+    return this.locked(source.offer.serverId, async () => {
+      const s = await this.db.vpnService.findFirst({ where, include });
+      if (!s || s.offer.serverId !== source.offer.serverId || s.state === 'cancelled' || s.customer.status !== 'active')
+        throw new NotFoundException('服务不存在');
+      if (input.mode === 'direct' && s.outboundMode === 'direct')
+        return { id, outboundMode: s.outboundMode };
+      if ((input.mode === 'socks' || s.outboundMode !== 'socks') && (!s.holdsSlot || s.state !== 'active' || s.syncError ||
+          s.expireAt <= new Date() || this.expected(s) !== 'active')) reject('请在服务正常使用期间设置出站');
+      if (s.state === 'provisioning' || await this.db.vpnOrder.count({ where: { serviceId: id, status: 'pending' } }))
+        reject('服务开通或续费中，请稍后重试');
+      if (input.mode === 'socks' && s.outboundMode === 'socks' && s.outboundChangedAt && Date.now() - s.outboundChangedAt.getTime() < 30000)
+        reject('修改过于频繁，请在 30 秒后重试');
+      const identity = this.secret(s);
+      if (identity.name !== s.remoteName) reject('服务身份异常，请联系管理员');
+      try {
+        await this.panel.setOutbound(this.node(s), identity, input);
+      } catch (error) {
+        if (error instanceof BadRequestException && error.message.startsWith('面板策略顺序')) throw error;
+        throw new BadRequestException('面板未确认出站变更，请检查代理配置或联系管理员核对路由');
+      }
+      return this.db.vpnService.update({
+        where, data: { outboundMode: input.mode, outboundChangedAt: new Date() },
+        select: { id: true, outboundMode: true },
+      });
+    });
+  }
+
   async checkout(customerId: string, input: Buy | Extend) {
     const requestKey = customerId + ':' + input.requestId;
     const source =
@@ -103,6 +136,11 @@ export class VpnOrders {
         return orderView(existing);
       }
       const buy = 'planId' in input;
+      // Re-read after taking the same lock as plan edits, before any panel or billing work.
+      const selectedPlan = buy
+        ? await this.db.vpnPlan.findFirst({ where: { id: input.planId, offerId: source.offerId, ...visiblePlan(customerId) } })
+        : null;
+      if (buy && !selectedPlan) throw new NotFoundException('套餐或服务不存在');
       const offer = await this.catalog.sample(source.offerId);
       const occupied = await this.db.vpnService.count({ where: { offerId: offer.id, holdsSlot: true } });
       let serviceId: string,
@@ -111,9 +149,9 @@ export class VpnOrders {
         create: Prisma.VpnServiceUncheckedCreateInput | undefined;
       const now = new Date();
       if (buy) {
-        const plan = await this.db.vpnPlan.findUniqueOrThrow({ where: { id: input.planId } });
+        const plan = selectedPlan!;
         const reason = availability(offer, occupied);
-        if (reason || !plan.enabled) reject(reason || '该规格已停售');
+        if (reason) reject(reason);
         if (input.revision !== plan.updatedAt.toISOString()) reject('套餐已调整，请刷新后重新确认');
         const name = 'vpn' + randomBytes(12).toString('hex');
         const { identity, protocol, inboundId } = await this.panel.prepare(serverId, name);
@@ -176,6 +214,16 @@ export class VpnOrders {
         serviceId = s.id;
       }
       const order = await this.db.$transaction(async (tx) => {
+        // A customer may buy on two different panels concurrently. Serialize slot reservations before counting.
+        if (!target.held) {
+          const [account] = await tx.$queryRaw<Array<{ purchaseLimit: number | null }>>`
+            SELECT purchaseLimit FROM customers WHERE id = ${customerId} FOR UPDATE
+          `;
+          if (!account) throw new NotFoundException('账号不存在');
+          if (account.purchaseLimit != null &&
+              await tx.vpnService.count({ where: { customerId, holdsSlot: true } }) >= account.purchaseLimit)
+            reject('已达到个人购买上限，暂不能新增服务');
+        }
         if (create) serviceId = (await tx.vpnService.create({ data: create })).id;
         else await tx.vpnService.update({ where: { id: serviceId }, data: { holdsSlot: true } });
         const o = await tx.vpnOrder.create({

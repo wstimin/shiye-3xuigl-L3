@@ -2,7 +2,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { randomUuid } from '@shiye/shared';
-import { Copy, QrCode, RefreshCw, ShoppingBag, X } from 'lucide-vue-next';
+import ServiceOutbound from '../components/ServiceOutbound.vue';
+import NetworkArt from '../../../web-shared/NetworkArt.vue';
+import { Wallet, TicketCheck, ArrowRight, Link2, Rss, Layers, Copy, QrCode, RefreshCw, ShoppingBag, X } from 'lucide-vue-next';
 import { api } from '../api';
 import { notify, notifyError, notifySuccess } from '../notify';
 import { states, kinds, date, money, size, type Order } from '../../../web-shared/vpn';
@@ -12,6 +14,7 @@ type Pack = { id: string; name: string; price: number; totalBytes: number };
 type Plan = Pack & { days: number; renewalPrice: number; revision: string };
 type Offer = { id: string; name: string; description: string; reason: string; graceDays: number; plans: Plan[] };
 type Service = {
+  outboundMode: 'socks' | 'direct' | null;
   id: string;
   name: string;
   plan: string;
@@ -32,6 +35,7 @@ type Service = {
   subscription?: string;
 };
 type Store = {
+  limitReached: boolean;
   balance: string;
   customerId: string;
   legacy: boolean;
@@ -60,8 +64,11 @@ const modal = ref<HTMLDialogElement>(),
   payment = ref<Payment>(),
   qr = ref(''),
   qrTitle = ref('');
-const expanded = ref(''),
-  activePack = ref('');
+const activePack = ref(''), offerId = ref('');
+const visibleOffers = computed(() => {
+  const offers = data.value?.offers ?? [];
+  return offers.some(o => o.id === offerId.value) ? offers.filter(o => o.id === offerId.value) : offers;
+});
 let timer = 0;
 async function load() {
   loading.value = true;
@@ -77,9 +84,9 @@ async function load() {
 function links(s: Service) {
   const sub = location.origin + s.subscription;
   return [
-    { title: '节点链接', value: s.link! },
-    { title: '通用订阅', value: sub + '/base64' },
-    { title: 'Clash 订阅', value: sub + '/clash' },
+    { title: '节点链接', icon: Link2, description: '单条连接，手动添加', value: s.link! },
+    { title: '通用订阅', icon: Rss, description: '复制到客户端订阅地址', value: sub + '/base64' },
+    { title: 'Clash 订阅', icon: Layers, description: '适用于 Clash / Mihomo', value: sub + '/clash' },
   ];
 }
 function ask(p: Payment) {
@@ -178,12 +185,13 @@ onUnmounted(() => window.clearInterval(timer));
     <header class="v-head">
       <div>
         <h1>{{ shop ? '套餐商店' : '我的服务' }}</h1>
-        <p v-if="data" class="muted">
+        <p v-if="data && shop" class="muted">
           可用余额 <strong>{{ money(data.balance) }}</strong
           >　<router-link class="v-link" to="/finance">充值余额</router-link>
         </p>
       </div>
       <div class="v-row">
+        <ServiceOutbound v-if="!shop && data?.services.length" :services="data.services" @changed="load" />
         <button class="v-btn" aria-label="刷新" :disabled="loading" @click="load"><RefreshCw :size="16" /></button
         ><router-link class="v-btn action" :to="shop ? '/' : '/store'"
           ><ShoppingBag :size="16" />{{ shop ? '我的服务' : '购买套餐' }}</router-link
@@ -193,18 +201,23 @@ onUnmounted(() => window.clearInterval(timer));
     <p v-if="error" class="v-error">{{ error }}</p>
     <p v-if="loading && !data" role="status">正在加载…</p>
     <template v-if="data && shop">
+      <div v-if="data.limitReached" class="v-note">已达到个人购买上限。仍可续费占用名额的服务或加购流量。</div>
       <div v-if="!data.offers.length" class="v-card v-empty">
         <h2>暂无在售套餐</h2>
         <p class="muted">上架后可在这里查看价格与有效期。</p>
       </div>
-      <section v-for="o in data.offers" :key="o.id" class="v-card v-stack">
+      <div v-if="data.offers.length > 1" class="v-row" aria-label="按服务器筛选">
+        <button class="v-btn" :class="{ action: !offerId }" @click="offerId = ''">全部</button>
+        <button v-for="o in data.offers" :key="o.id" class="v-btn" :class="{ action: offerId === o.id }" @click="offerId = o.id">{{ o.name }}</button>
+      </div>
+      <section v-for="o in visibleOffers" :key="o.id" class="v-card v-stack">
         <div class="v-head">
           <h2>{{ o.name }}</h2>
           <span class="v-tag" :class="{ ok: !o.reason }">{{ o.reason || '可购买' }}</span>
         </div>
         <p v-if="o.description" class="v-copy muted">{{ o.description }}</p>
-        <div class="v-grid">
-          <div v-for="p in o.plans" :key="p.id" class="v-stack tier" :class="{ single: o.plans.length === 1 }">
+        <div class="v-grid tiers">
+          <div v-for="p in o.plans" :key="p.id" class="v-stack tier">
             <h3>{{ p.name }}</h3>
             <div>
               <strong class="v-number">{{ size(p.totalBytes) }}</strong> / {{ p.days }} 天<small
@@ -215,7 +228,7 @@ onUnmounted(() => window.clearInterval(timer));
               <strong>{{ money(p.price) }}</strong
               ><button
                 class="v-btn action"
-                :disabled="!!o.reason || busy"
+                :disabled="data.limitReached || !!o.reason || busy"
                 @click="
                   ask({
                     kind: 'buy',
@@ -227,12 +240,12 @@ onUnmounted(() => window.clearInterval(timer));
                   })
                 "
               >
-                立即购买
+                {{ data.limitReached ? '已达购买上限' : '立即购买' }}
               </button>
             </div>
           </div>
         </div>
-        <small>每份套餐含独立节点、通用订阅和 Clash 订阅。到期停用，名额保留 {{ o.graceDays }} 天。</small>
+        <small>每份套餐含独立节点、通用订阅和 Clash 订阅。到期停用，续费保留期为 {{ o.graceDays }} 天。</small>
       </section>
     </template>
     <template v-else-if="data">
@@ -243,40 +256,34 @@ onUnmounted(() => window.clearInterval(timer));
           ><router-link class="v-link" to="/nodes">连接与续费</router-link>
         </div>
       </aside>
-      <div v-if="!data.services.length" class="v-card v-empty">
-        <h2>还没有购买套餐</h2>
-        <p class="muted">选择适合你的流量和有效期，开通后即可扫码连接。</p>
-        <router-link class="v-btn" to="/store">浏览套餐</router-link>
-      </div>
-      <article v-for="s in data.services" :key="s.id" class="v-stack v-card">
-        <div class="v-head">
-          <div class="v-row">
-            <h2>{{ s.name }}</h2>
-            <span>{{ s.plan }}</span
-            ><span class="v-tag" :class="{ ok: s.state === 'active' }">{{ states[s.state] }}</span>
-          </div>
-          <small>服务编号 {{ s.id }}</small>
+      <div class="service-layout">
+        <aside class="v-stack wallet v-card">
+          <div class="v-head"><h2>账户余额</h2><Wallet :size="20" /></div>
+          <strong>{{ money(data.balance) }}</strong>
+          <router-link class="v-btn action" to="/finance">在线充值</router-link>
+          <router-link class="v-head shortcut" to="/finance?tab=redeem"><TicketCheck :size="17" />兑换卡密<ArrowRight :size="15" /></router-link>
+          <router-link class="v-head shortcut" to="/finance">账单与余额<ArrowRight :size="15" /></router-link>
+        </aside>
+        <div v-if="!data.services.length" class="v-card v-empty">
+          <h2>还没有购买套餐</h2>
+          <p class="muted">选择合适的流量和有效期，开通后即可扫码连接。</p>
+          <router-link class="v-btn action" to="/store">浏览套餐</router-link>
         </div>
-        <div v-if="s.syncPending || pending(s)" class="v-note">正在核对远端服务，请勿重复下单。</div>
-        <div class="v-grid">
-          <div>
-            <small>本期剩余</small><strong class="v-number">{{ size(s.remainingBytes) }}</strong
-            ><small>已用 {{ size(s.usedBytes) }} / {{ size(s.totalBytes) }}</small>
-          </div>
-          <div>
-            <small>本期结束</small><strong>{{ date(s.cycleEnd) }}</strong
-            ><small>加购流量到期不结转</small>
-          </div>
-          <div>
-            <small>服务到期</small><strong>{{ date(s.expireAt) }}</strong
-            ><small>{{ s.holdsSlot ? '名额保留至 ' + date(s.reservedUntil) : '名额已释放，续期需有空位' }}</small>
-          </div>
-        </div>
-        <div class="v-bar"><i :style="{ width: (100 * s.usedBytes) / s.totalBytes + '%' }"></i></div>
-        <div class="v-head">
-          <button v-if="s.link" class="v-btn action" @click="expanded = expanded === s.id ? '' : s.id">
-            {{ expanded === s.id ? '收起连接' : '查看链接与二维码' }}
-          </button>
+        <article v-for="s in data.services" :key="s.id" class="service">
+          <section class="v-card v-stack quota">
+            <NetworkArt />
+            <div class="v-head">
+              <div class="v-row"><h2>{{ s.name }}</h2><span>{{ s.plan }} · #{{ s.id.slice(-6) }}</span><span v-if="s.outboundMode" class="v-tag">{{ s.outboundMode === 'direct' ? '直连' : 'SOCKS5' }}</span></div>
+              <span class="v-tag" :class="{ ok: s.state === 'active' }">{{ states[s.state] }}</span>
+            </div>
+            <div v-if="s.syncPending || pending(s)" class="v-note">正在核对远端服务，请勿重复下单。</div>
+            <div class="usage">
+              <div><small>本期剩余流量</small><strong>{{ size(s.remainingBytes) }}</strong></div>
+              <div><small>已用 / 总量</small>{{ size(s.usedBytes) }} / {{ size(s.totalBytes) }}</div>
+              <div><small>服务到期</small>{{ date(s.expireAt) }}</div>
+            </div>
+            <div class="v-bar"><i :style="{ width: Math.min(100, 100 * s.usedBytes / (s.totalBytes || 1)) + '%' }"></i></div>
+            <span>本期至 {{ date(s.cycleEnd) }} · 加购流量不结转</span>
           <div
             v-if="
               !s.syncPending && !pending(s) && !['admin_disabled', 'server_limited', 'provisioning'].includes(s.state)
@@ -292,6 +299,7 @@ onUnmounted(() => window.clearInterval(timer));
             </button>
             <button
               class="v-btn"
+              :disabled="!s.holdsSlot && data.limitReached"
               @click="
                 ask({
                   kind: 'renew',
@@ -303,11 +311,12 @@ onUnmounted(() => window.clearInterval(timer));
                 })
               "
             >
-              续期 {{ s.days }} 天 · {{ money(s.renewalPrice) }}
+              <template v-if="!s.holdsSlot && data.limitReached">名额已释放，已达购买上限</template>
+              <template v-else>续期 {{ s.days }} 天 · {{ money(s.renewalPrice) }}</template>
             </button>
           </div>
-          <small>上次同步 {{ date(s.lastSyncedAt) }}</small>
-        </div>
+          </section>
+          <section class="v-stack access">
         <div
           v-if="activePack === s.id && !pending(s) && ['active', 'exhausted'].includes(s.state)"
           class="v-stack v-line"
@@ -339,29 +348,32 @@ onUnmounted(() => window.clearInterval(timer));
             </button>
           </div>
         </div>
-        <div v-if="s.link && expanded === s.id" class="v-stack v-line">
-          <div v-for="item in links(s)" :key="item.title" class="v-head">
-            <strong>{{ item.title }}</strong>
-            <input
-              readonly
-              :aria-label="item.title"
-              :value="item.value"
-              style="flex: 1; min-width: 120px"
-              @focus="($event.target as HTMLInputElement).select()"
-            />
-            <div class="v-row">
-              <button class="v-btn" @click="copy(item.value)"><Copy :size="15" />复制</button
-              ><button class="v-btn" @click="showQr(item.title, item.value)"><QrCode :size="15" />二维码</button>
-            </div>
-          </div>
-          <div class="v-head">
-            <small>链接和二维码含个人凭据，请勿分享。</small
-            ><a class="v-link" :href="'clash://install-config?url=' + encodeURIComponent(links(s)[2]!.value)"
-              >导入 Clash / Mihomo</a
-            >
-          </div>
-        </div>
-      </article>
+            <template v-if="s.link && s.subscription">
+              <div class="v-head"><h2>连接方式</h2>
+                <a class="v-link" :href="'clash://install-config?url=' + encodeURIComponent(links(s)[2]!.value)">导入 Clash / Mihomo</a>
+              </div>
+              <div class="connections">
+                <div v-for="item in links(s)" :key="item.title" class="connection v-card">
+                  <div class="v-row"><component :is="item.icon" :size="19" /><div><strong>{{ item.title }}</strong><small>{{ item.description }}</small></div></div>
+                  <div class="v-row">
+                    <button class="v-btn" @click="copy(item.value)"><Copy :size="15" />复制</button>
+                    <button class="v-btn" @click="showQr(item.title, item.value)"><QrCode :size="15" />二维码</button>
+                  </div>
+                </div>
+              </div>
+              <details><summary>查看完整链接</summary>
+                <div class="v-stack v-line">
+                  <small>链接和二维码含个人凭据，请勿分享。</small>
+                  <label v-for="item in links(s)" :key="item.title">{{ item.title }}
+                    <input readonly :value="item.value" @focus="($event.target as HTMLInputElement).select()" />
+                  </label>
+                </div>
+              </details>
+            </template>
+            <small>服务编号 {{ s.id }} · 上次同步 {{ date(s.lastSyncedAt) }} · {{ s.holdsSlot ? '可优先续费至 ' + date(s.reservedUntil) : '保留期已结束，续费时重新确认可用性' }}</small>
+          </section>
+        </article>
+      </div>
       <details v-if="data.orders.length" class="v-card">
         <summary>购买记录（{{ data.orders.length }}）</summary>
         <div v-for="o in data.orders" :key="o.id" class="v-head v-line order">
@@ -400,30 +412,55 @@ onUnmounted(() => window.clearInterval(timer));
   </section>
 </template>
 <style scoped>
-.tier {
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 18px;
-  background: var(--bg);
+.service-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(266px,1fr); gap:20px; align-items:start }
+.service { display:contents }
+.wallet { grid-area:1/2; align-self:stretch; align-content:center }
+.wallet>strong { font-size:32px }
+.shortcut svg:last-child { margin-left:auto }
+.shortcut:hover { text-decoration:underline }
+.quota { position:relative; isolation:isolate; overflow:hidden; align-self:stretch; align-content:center }
+.quota .network-art { opacity:.30 }
+.usage { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center }
+.usage strong { font-size:30px; line-height:1.3 }
+.access { grid-column:1/-1; min-width:0; overflow-wrap:anywhere }
+.connections { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.connection { display:grid; gap:14px }
+.connection .v-btn { flex:1; padding:8px; white-space:nowrap }
+.connection .v-row>svg { box-sizing:content-box; padding:9px; border-radius:10px; color:var(--primary-strong); background:var(--primary-soft) }
+.connection:nth-child(2) .v-row>svg { color:var(--success); background:var(--success-soft) }
+.connection:nth-child(3) .v-row>svg { color:var(--info); background:var(--info-soft) }
+.tier { border:1px solid var(--border); border-radius:10px; padding:18px }
+.tier:hover { border-color:var(--primary) }
+.tier .v-number { color:var(--primary-strong) }
+html[data-layout="cloud"] .quota { background:linear-gradient(115deg,#0d307f,#1d58df 78%,#3281fb); color:white; border:0; padding:24px }
+html[data-layout="cloud"] .quota small { color:#e2ecff }
+html[data-layout="cloud"] .quota .v-bar { background:#ffffff50 }
+html[data-layout="cloud"] .quota .v-bar i { background:white }
+html[data-layout="cloud"] .usage strong { font-size:clamp(30px,3vw,44px) }
+html[data-layout="cloud"] .service~.service .quota { grid-column:1/-1 }
+html[data-layout="amber"] .network-art { display:none }
+html[data-layout="amber"] .wallet { background:#22252c; color:white; align-self:start }
+html[data-layout="amber"] .usage { background:var(--surface-soft); border-radius:8px; padding:14px }
+html[data-layout="amber"] .connections,
+html[data-layout="amber"] .tiers { grid-template-columns:1fr; gap:0 }
+html[data-layout="amber"] .connection { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; border:0; border-radius:0; padding:14px 0; box-shadow:none }
+html[data-layout="amber"] .connection+.connection { border-top:1px solid var(--border) }
+html[data-layout="amber"] .access { background:var(--surface); padding:18px; border:1px solid var(--border); border-radius:12px }
+@media(min-width:860px) {
+  html[data-layout="amber"] .service-layout { grid-template-columns:minmax(0,1fr) 300px }
+  html[data-layout="amber"] .access { grid-column:1 }
+  html[data-layout="amber"] .quota { grid-column:1 }
+  html[data-layout="amber"] .tier { grid-template-columns:1fr 1fr 1fr; align-items:center; border:0; border-radius:0; border-top:1px solid var(--border) }
+  html[data-layout="amber"] .tier .v-line { border:0; padding:0 }
 }
-@media (min-width: 860px) {
-  .vpn .tier.single {
-    grid-template-columns: 1fr 1.5fr 1fr;
-    align-items: center;
-  }
-  .single .v-line {
-    padding: 0;
-    border: 0;
-  }
-}
-.tier:hover {
-  border-color: var(--primary);
-}
-.tier .v-number {
-  color: var(--primary-strong);
+@media(max-width:859px) {
+  .service-layout,.connections { grid-template-columns:minmax(0,1fr) }
+  .wallet { grid-area:auto; order:1 }
+  .quota .network-art { opacity:.2 }
+  .usage { font-size:13px }
+  .usage>div:first-child { width:100% }
 }
 dialog.v-card {
-  margin: auto;
   width: min(400px, 92vw);
   box-shadow: var(--shadow);
   color: var(--text);

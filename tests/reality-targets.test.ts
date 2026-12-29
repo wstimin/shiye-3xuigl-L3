@@ -1,3 +1,4 @@
+import { inboundVersionBody } from '../apps/api/src/modules/xui/native-api.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -65,18 +66,22 @@ test('node form detects and displays Reality parameters without using TLS fields
   assert.doesNotMatch(source, /realityServerName\s*=\s*[^\n]*tlsServerName/);
 });
 
-test('Reality stream settings keep an empty official minClientVer and preserve an explicit version', async () => {
+test('Reality stream settings default to 1.0.0 and preserve explicitly cleared or customized versions', async () => {
   const realityService = new XuiService({} as never, {} as never, testLocks()) as any;
   realityService.resolveRealityKeys = async () => ({ privateKey: 'private-key', publicKey: 'public-key' });
   realityService.resolveRealityTarget = async () => ({ target: 'cdn.example.com:443', serverName: 'cdn.example.com', source: 'scan' });
 
-  const empty = await realityService.defaultStreamSettings({}, 'reality', {}, { protocol: 'vless', transport: 'tcp' });
+  const defaults = await realityService.defaultStreamSettings({}, 'reality', {}, { protocol: 'vless', transport: 'tcp' });
   const versioned = await realityService.defaultStreamSettings({}, 'reality', {}, {
     protocol: 'vless',
     transport: 'tcp',
     realityMinClientVersion: '1.2.3'
   });
 
+  const empty = await realityService.defaultStreamSettings({}, 'reality', {}, {
+    protocol: 'vless', transport: 'tcp', realityMinClientVersion: ''
+  });
+  assert.equal(defaults.realitySettings.minClientVer, '1.0.0');
   assert.equal(empty.realitySettings.minClientVer, '');
   assert.equal(versioned.realitySettings.minClientVer, '1.2.3');
   assert.equal('minClient' in empty.realitySettings, false);
@@ -303,4 +308,21 @@ test('remote inbound protocol update sends converted client credentials and veri
   assert.equal(submitted.settings.clients[0].password, '11111111-2222-4333-8444-555555555555');
   assert.equal(submitted.settings.clients[0].id, undefined);
   assert.equal(submitted.settings.clients[0].email, 'user@example.com');
+});
+
+test('native Reality creation defaults only absent versions, edits preserve existing and legacy values', () => {
+  const stream = { security: 'reality', realitySettings: { target: 'example.org:443' } };
+  const created = inboundVersionBody({ streamSettings: stream }, true) as any;
+  assert.equal(created.streamSettings.realitySettings.minClientVer, '1.0.0');
+  const existing = { streamSettings: JSON.stringify(stream) };
+  assert.equal(inboundVersionBody(existing, false), existing);
+  const updated = (settings: object, creating = false) => JSON.parse((inboundVersionBody({
+    streamSettings: JSON.stringify({ ...stream, realitySettings: { ...stream.realitySettings, ...settings } }),
+  }, creating) as any).streamSettings).realitySettings;
+  assert.equal(updated({ minClientVer: '' }, true).minClientVer, '');
+  assert.equal(updated({ minClientVer: '1.2.3' }).minClientVer, '1.2.3');
+  assert.deepEqual(updated({ minClient: '1.4.5' }), { ...stream.realitySettings, minClientVer: '1.4.5' });
+  assert.throws(() => updated({ minClientVer: '1.0' }), /最小客户端版本/);
+  const tls = { streamSettings: { security: 'tls' } };
+  assert.equal(inboundVersionBody(tls, true), tls);
 });

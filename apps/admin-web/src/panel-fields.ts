@@ -140,6 +140,8 @@ const labels: Record<string, string> = {
   tls_id: "证书",
   tlsSettings: "TLS 设置",
   realitySettings: "Reality 设置",
+  minClientVer: "最小客户端版本",
+  maxClientVer: "最大客户端版本",
   insecure: "跳过证书校验",
   allowInsecure: "跳过证书校验",
   rejectUnknownSni: "拒绝未匹配域名",

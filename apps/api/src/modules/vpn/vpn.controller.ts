@@ -7,11 +7,12 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { vpnPurchaseSchema, vpnRenewSchema, vpnPlanSchema, vpnOfferSchema } from '@shiye/shared';
+import { paginationQuerySchema, vpnPurchaseSchema, vpnRenewSchema, vpnPlanSchema, vpnOfferSchema } from '@shiye/shared';
 import { z } from 'zod';
 import { AuthGuard } from '../../shared/auth.guard.js';
 import { CurrentUser } from '../../shared/current-user.decorator.js';
@@ -21,6 +22,7 @@ import { ZodValidationPipe } from '../../shared/zod-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { VpnCatalog } from './vpn-catalog.service.js';
 import { VpnOrders, hashToken } from './vpn-orders.service.js';
+import { outboundSchema, type Outbound } from './vpn-outbound.js';
 import { clashSubscription } from './vpn-subscription.js';
 import { object, array, bytes, displayedTraffic, serverLimit } from './vpn-rules.js';
 
@@ -34,15 +36,29 @@ export class VpnController {
   @Get('admin/vpn/offers')
   @UseGuards(AuthGuard)
   @Roles('admin')
-  async offers() {
-    return { offers: await this.catalog.list(true) };
+  async offers(@Query('serverId') serverId?: string) {
+    return { offers: await this.catalog.list('sales', serverId) };
+  }
+  @Get('admin/vpn/customers')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
+  async customers(@Query(new ZodValidationPipe(paginationQuerySchema)) query: z.infer<typeof paginationQuerySchema>) {
+    const { keyword, page, pageSize } = query;
+    const items = await this.db.customer.findMany({
+      where: keyword ? { OR: [{ name: { contains: keyword } }, { loginUsername: { contains: keyword } }] } : {},
+      select: { id: true, loginUsername: true, name: true },
+      orderBy: { loginUsername: 'asc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize + 1,
+    });
+    return { items: items.slice(0, pageSize), more: items.length > pageSize };
   }
   @Get('admin/vpn')
   @UseGuards(AuthGuard)
   @Roles('admin')
   async dashboard() {
     const [offers, services, orders] = await Promise.all([
-      this.catalog.list(true),
+      this.catalog.list('admin'),
       this.db.vpnService.findMany({
         select: {
           id: true,
@@ -123,10 +139,10 @@ export class VpnController {
   async store(@CurrentUser() user: SessionUser) {
     const customerId = user.customerId!;
     const [offers, account, records, orders] = await Promise.all([
-      this.catalog.list(),
+      this.catalog.list({ customerId }),
       this.db.customer.findUniqueOrThrow({
         where: { id: customerId },
-        select: { balance: true, _count: { select: { nodes: true } } },
+        select: { balance: true, purchaseLimit: true, _count: { select: { nodes: true } } },
       }),
       this.db.vpnService.findMany({
         where: { customerId, state: { not: 'cancelled' } },
@@ -145,6 +161,7 @@ export class VpnController {
         usable = this.usable(s);
       return {
         id: s.id,
+        outboundMode: s.outboundMode,
         name: snap.name,
         plan: snap.plan,
         days: snap.days,
@@ -175,6 +192,7 @@ export class VpnController {
       };
     });
     return {
+      limitReached: account.purchaseLimit != null && records.filter(s => s.holdsSlot).length >= account.purchaseLimit,
       offers: offers.filter((o) => o.plans.length),
       services,
       orders,
@@ -191,6 +209,16 @@ export class VpnController {
     @Body(new ZodValidationPipe(vpnPurchaseSchema)) data: z.infer<typeof vpnPurchaseSchema>,
   ) {
     return this.orders.checkout(user.customerId!, data);
+  }
+  @Post('user/vpn/:id/outbound')
+  @UseGuards(AuthGuard)
+  @Roles('user')
+  outbound(
+    @Param('id') id: string,
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(outboundSchema)) data: Outbound,
+  ) {
+    return this.orders.setOutbound(user.customerId!, id, data);
   }
   @Post('user/vpn/:id/extend')
   @UseGuards(AuthGuard)

@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { RefreshCw, ArrowRight } from 'lucide-vue-next';
+import { RefreshCw, ArrowRight, Activity, Users, Clock3, Wallet } from 'lucide-vue-next';
+import SalesTrends from '../components/SalesTrends.vue';
 import { api } from '../api';
 import type { Dashboard } from '../vpn';
 import { states, kinds, money, date, size } from '../../../web-shared/vpn';
@@ -32,6 +33,7 @@ const metrics = computed(() => {
     ],
   ] as const;
 });
+const metricIcons = [Activity, Users, Clock3, Wallet];
 const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(search.value.trim().toLowerCase());
 const services = computed(() =>
   data.value.services.filter((s) =>
@@ -94,11 +96,12 @@ onMounted(() => run());
     <p v-if="error" role="alert" class="v-error">{{ error }}</p>
     <template v-if="overview">
       <div class="v-grid">
-        <router-link v-for="[label, value, to] in metrics" :key="label" :to="to" class="v-card stat"
-          ><small>{{ label }}</small
+        <router-link v-for="([label, value, to], index) in metrics" :key="label" :to="to" class="v-card stat"
+          ><component :is="metricIcons[index]" :size="20" /><small>{{ label }}</small
           ><strong class="v-number">{{ value }}</strong></router-link
         >
       </div>
+      <SalesTrends :data="data" />
       <div class="v-head">
         <h2>服务器监测</h2>
         <small>每 10 分钟核对一次 · 未上架的服务器也会监测</small>
@@ -108,61 +111,43 @@ onMounted(() => run());
         <p class="muted">接入面板，在销售设置中填写介绍和规格，检查通过后即可上架。</p>
         <router-link class="v-btn" to="/panels">管理服务器</router-link>
       </div>
-      <section v-for="o in data.offers" :key="o.id" class="v-card v-stack">
-        <div class="v-head">
-          <div class="v-row">
-            <h2>{{ o.name }}</h2>
-            <span class="v-tag" :class="{ ok: o.monitor?.online }">{{
-              !o.monitor?.checkedAt ? '等待检测' : o.monitor.online ? '面板在线' : '连接异常'
-            }}</span
-            ><span class="v-tag" :class="{ ok: o.monitor?.coreOnline }">{{
-              o.monitor?.coreOnline ? '内核运行中' : '内核待检查'
-            }}</span
-            ><span class="muted">{{ o.reason || '销售中' }}</span>
-          </div>
-          <div class="v-row">
-            <button class="v-link" :disabled="busy" @click="run('monitor/' + o.id)">立即检测</button
-            ><router-link class="v-link" :to="{ path: '/sales', query: { serverId: o.serverId, name: o.name } }"
-              >销售设置</router-link
-            >
-          </div>
-        </div>
-        <p v-if="o.monitor?.error" class="v-error">{{ o.monitor.error }} · 自 {{ date(o.monitor.since) }} 起</p>
-        <p v-if="o.monitor?.counterError" class="v-error">流量计数不可用，正在等待下一次采样</p>
-        <p v-if="o.limitBytes && o.usedBytes * 100 >= o.limitBytes * o.warningAt" class="v-error">
-          {{ o.exceeded ? '月流量已用完' : '月流量已达到预警线' }} ·
-          {{
-            o.limitAction === 'alert'
-              ? '仅提醒'
-              : o.limitAction === 'disable_services'
-                ? '达到限额后暂停新购并停用套餐服务'
-                : '达到限额后暂停新购'
-          }}
-        </p>
-        <div class="v-grid">
-          <div>
-            <small>名额占用</small><strong>{{ o.occupied }} / {{ o.capacity }} 份</strong>
-          </div>
-          <div>
-            <small>本月用量 · 每月 {{ o.resetDay }} 日重置</small
-            ><strong>{{ size(o.usedBytes) }} / {{ o.limitBytes ? size(o.limitBytes) : '不限' }}</strong>
-            <div v-if="o.limitBytes" class="v-bar">
-              <i :style="{ width: Math.min(100, (o.usedBytes * 100) / o.limitBytes) + '%' }"></i>
-            </div>
-          </div>
-          <div>
-            <small>发送 / 接收</small
-            ><strong>{{ size(o.monitor?.sendBytes) }} / {{ size(o.monitor?.receiveBytes) }}</strong
-            ><small v-if="o.monitor?.rxRate != null && o.monitor?.txRate != null"
-              >{{ size(o.monitor.txRate) }}/s · {{ size(o.monitor.rxRate) }}/s</small
-            >
-          </div>
-          <div>
-            <small>上次在线</small>{{ date(o.monitor?.lastSuccess)
-            }}<small>开始统计 {{ date(o.monitor?.accountingSince) }}</small>
-          </div>
-        </div>
-      </section>
+      <div v-if="data.offers.length" class="hub-card hub-table-wrap">
+        <table class="hub-table monitor">
+          <thead><tr><th>服务器 / 销售</th><th>面板 / 内核</th><th>名额</th><th>月流量</th><th>发送 / 接收</th><th>最近在线</th><th>操作</th></tr></thead>
+          <tbody v-for="o in data.offers" :key="o.id">
+            <tr>
+              <td><strong>{{ o.name }}</strong><small>{{ o.reason || '销售中' }}</small></td>
+              <td><span class="v-tag" :class="{ok:o.monitor?.online}">{{ !o.monitor?.checkedAt ? '等待检测' : o.monitor.online ? '在线' : '连接异常' }}</span>
+                <small>{{ o.monitor?.coreOnline ? '内核运行中' : '内核待检查' }}</small>
+              </td>
+              <td>{{ o.occupied }} / {{ o.capacity }}</td>
+              <td>
+                {{ size(o.usedBytes) }} / {{ o.limitBytes ? size(o.limitBytes) : '不限' }}
+                <div v-if="o.limitBytes" class="v-bar"><i :style="{ width: Math.min(100, (o.usedBytes * 100) / o.limitBytes) + '%' }"></i></div>
+                <small>每月 {{ o.resetDay }} 日重置</small>
+              </td>
+              <td>{{ size(o.monitor?.sendBytes) }} / {{ size(o.monitor?.receiveBytes) }}
+                <small v-if="o.monitor?.rxRate != null && o.monitor?.txRate != null">{{ size(o.monitor.txRate) }}/s · {{ size(o.monitor.rxRate) }}/s</small>
+              </td>
+              <td>{{ date(o.monitor?.lastSuccess) }}<small>起算 {{ date(o.monitor?.accountingSince) }}</small></td>
+              <td><div class="v-stack">
+                <button class="v-link" :disabled="busy" @click="run('monitor/' + o.id)">立即检测</button>
+                <router-link class="v-link" :to="{ path: '/sales', query: { serverId: o.serverId, name: o.name } }">销售设置</router-link>
+              </div></td>
+            </tr>
+            <tr v-if="o.monitor?.error || o.monitor?.counterError || (o.limitBytes && o.usedBytes * 100 >= o.limitBytes * o.warningAt)">
+              <td colspan="7" class="v-error">
+                <p v-if="o.monitor?.error">{{ o.monitor.error }} · 自 {{ date(o.monitor.since) }} 起</p>
+                <p v-if="o.monitor?.counterError">流量计数不可用，正在等待下一次采样</p>
+                <p v-if="o.limitBytes && o.usedBytes * 100 >= o.limitBytes * o.warningAt">
+                  {{ o.exceeded ? '月流量已用完' : '月流量已达到预警线' }} ·
+                  {{ o.limitAction === 'alert' ? '仅提醒' : o.limitAction === 'disable_services' ? '达到限额后暂停新购并停用套餐服务' : '达到限额后暂停新购' }}
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
     <template v-else>
       <div class="v-head">
@@ -256,6 +241,25 @@ onMounted(() => run());
   </section>
 </template>
 <style scoped>
+.stat svg { float:right; color:var(--primary-strong) }
+.monitor td { min-width:90px; overflow-wrap:anywhere }
+.monitor td:nth-child(2) { min-width:115px }
+.monitor td:nth-child(4),.monitor td:nth-child(5),.monitor td:nth-child(6) { min-width:145px }
+.monitor .v-stack { gap:2px }
+.monitor .v-bar { margin:5px 0 }
+@media(max-width:760px) {
+  .vpn .v-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .vpn .stat { padding:12px; overflow-wrap:anywhere }
+  .monitor,.monitor tbody { display:block }
+  .monitor thead { display:none }
+  .monitor tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; border-top:1px solid var(--border) }
+  .monitor tr td:nth-child(n) { min-width:0; border:0; padding:6px }
+  .monitor tr td:nth-child(3)::before { content:'名额 '; color:var(--muted) }
+  .monitor tr td:nth-child(5)::before { content:'发送 / 接收'; display:block; color:var(--muted) }
+  .monitor tr td:nth-child(6)::before { content:'最近在线'; display:block; color:var(--muted) }
+  .monitor tr td:last-child { grid-column:1/-1 }
+  .monitor .v-stack { grid-template-columns:1fr 1fr }
+}
 .stat {
   text-decoration: none;
   color: inherit;

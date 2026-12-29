@@ -7,6 +7,19 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { VpnPanelService } from './vpn-panel.service.js';
 import { accumulateMonitor, bytes, monthlyPeriod, object, serverLimit } from './vpn-rules.js';
 
+// Keep the storefront and checkout on the same access rule.
+export function visiblePlan(customerId: string): Prisma.VpnPlanWhereInput {
+  if (!customerId) throw new BadRequestException('请先登录');
+  return {
+    enabled: true,
+    OR: [
+      { visibility: 'all' },
+      { visibility: 'include', audience: { some: { id: customerId } } },
+      { visibility: 'exclude', audience: { none: { id: customerId } } },
+    ],
+  };
+}
+
 export function availability(offer: VpnOffer, occupied: number) {
   const m = object(offer.monitor);
   if (!offer.published) return '未上架';
@@ -39,11 +52,18 @@ export class VpnCatalog {
       select: { id: true },
     });
   }
-  async list(admin = false) {
+  async list(scope: 'admin' | 'sales' | { customerId: string }, serverId?: string) {
+    const admin = typeof scope === 'string';
     const offers = await this.db.vpnOffer.findMany({
-      where: admin ? {} : { published: true, server: { enabled: true } },
+      where: admin ? { serverId } : { published: true, server: { enabled: true } },
       include: {
-        plans: { where: admin ? {} : { enabled: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+        plans: {
+          where: admin ? {} : visiblePlan(scope.customerId),
+          include: {
+            audience: scope === 'sales' && { select: { id: true, loginUsername: true, name: true } },
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
         _count: { select: { services: { where: { holdsSlot: true } } } },
         server: { select: { enabled: true } },
       },
@@ -63,7 +83,7 @@ export class VpnCatalog {
         name: o.name,
         id: o.id,
         description: o.description,
-        reason,
+        reason: reason === '名额已满' ? '已售罄' : reason,
         graceDays: o.graceDays,
         plans: o.plans.map((p) => ({
           id: p.id,
@@ -87,9 +107,21 @@ export class VpnCatalog {
     return this.locks.withLock(this.locks.panelOperationKey(serverId), async () => {
       const offer = await this.db.vpnOffer.findUnique({ where: { serverId } });
       if (!offer) throw new BadRequestException('请先保存销售设置');
+      const { customerIds, ...fields } = data;
+      const selected = (customerIds ?? []).map(id => ({ id }));
+      if (selected.length) {
+        const count = await this.db.customer.count({ where: { id: { in: customerIds } } });
+        if (count !== selected.length) throw new BadRequestException('所选用户已变更，请刷新后重试');
+      }
+      // Legacy edits without visibility must not make a private plan public.
       return id
-        ? this.db.vpnPlan.update({ where: { id, offerId: offer.id }, data })
-        : this.db.vpnPlan.create({ data: { ...data, offerId: offer.id } });
+        ? this.db.vpnPlan.update({
+            where: { id, offerId: offer.id },
+            data: { ...fields, audience: fields.visibility ? { set: selected } : undefined },
+          })
+        : this.db.vpnPlan.create({
+            data: { ...fields, offerId: offer.id, audience: { connect: selected } },
+          });
     });
   }
   async sample(id: string) {

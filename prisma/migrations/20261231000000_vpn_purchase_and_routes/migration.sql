@@ -1,0 +1,2 @@
+ALTER TABLE customers ADD COLUMN purchaseLimit INTEGER NULL;
+ALTER TABLE vpn_services ADD COLUMN outboundMode VARCHAR(12) NULL, ADD COLUMN outboundChangedAt DATETIME(3) NULL;

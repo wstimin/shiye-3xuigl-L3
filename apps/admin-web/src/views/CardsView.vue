@@ -546,7 +546,7 @@ onMounted(() => { loadCards(); void loadIntegration(); });
     </div>
   </div>
 
-  <el-dialog v-model="templateManagementVisible" title="卡密模板管理" width="min(980px, 94vw)" class="operations-dialog card-management-dialog" destroy-on-close>
+  <el-dialog align-center v-model="templateManagementVisible" title="卡密模板管理" width="min(980px, 94vw)" class="operations-dialog card-management-dialog" destroy-on-close>
     <div class="management-dialog-toolbar">
       <span class="muted-text">共 {{ templates.length }} 个模板</span>
       <el-button type="primary" @click="openTemplateDialog"><Plus :size="15" />新增模板</el-button>
@@ -576,7 +576,7 @@ onMounted(() => { loadCards(); void loadIntegration(); });
     </div>
   </el-dialog>
 
-  <el-dialog v-model="batchManagementVisible" title="卡密批次管理" width="min(1120px, 96vw)" class="operations-dialog card-management-dialog card-batch-dialog" destroy-on-close>
+  <el-dialog align-center v-model="batchManagementVisible" title="卡密批次管理" width="min(1120px, 96vw)" class="operations-dialog card-management-dialog card-batch-dialog" destroy-on-close>
     <div class="management-dialog-toolbar">
       <span class="muted-text">共 {{ batches.length }} 个批次</span>
       <el-button type="primary" @click="openGenerateDialog()"><Plus :size="15" />生成卡密</el-button>
@@ -630,7 +630,7 @@ onMounted(() => { loadCards(); void loadIntegration(); });
     <div v-else class="empty-panel">暂无卡密批次</div>
   </el-dialog>
 
-  <el-dialog v-model="templateDialogVisible" :title="editingTemplateId ? '编辑卡密模板' : '新增卡密模板'" width="680px" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="templateDialogVisible" :title="editingTemplateId ? '编辑卡密模板' : '新增卡密模板'" width="680px" class="operations-dialog" destroy-on-close>
     <el-form :model="templateForm" label-width="82px" class="sectioned-dialog-form">
       <section class="dialog-form-section">
         <div class="dialog-section-head"><strong>模板规则</strong><span>模板只保存默认金额、数量和前缀，生成时会在该模板下追加新批次。</span></div>
@@ -650,7 +650,7 @@ onMounted(() => { loadCards(); void loadIntegration(); });
     </template>
   </el-dialog>
 
-  <el-dialog v-model="generateDialogVisible" title="生成卡密" width="680px" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="generateDialogVisible" title="生成卡密" width="680px" class="operations-dialog" destroy-on-close>
     <el-form :model="generateForm" label-width="82px" class="sectioned-dialog-form">
       <section class="dialog-form-section">
         <div class="dialog-section-head"><strong>生成批次</strong><span>选择模板后会锁定金额、数量和前缀，生成结果会持久保存在模板批次里。</span></div>
@@ -681,7 +681,7 @@ onMounted(() => { loadCards(); void loadIntegration(); });
     </template>
   </el-dialog>
 
-  <el-dialog v-model="integrationVisible" title="十夜卡密对接设置" width="620px" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="integrationVisible" title="十夜卡密对接设置" width="620px" class="operations-dialog" destroy-on-close>
     <el-alert type="info" :closable="false" show-icon title="对接后用户兑换卡密时，将同时支持本项目生成的本地卡密与十夜卡密系统的金额卡。" style="margin-bottom:16px" />
     <el-form :model="integrationForm" label-width="100px" class="sectioned-dialog-form">
       <section class="dialog-form-section">

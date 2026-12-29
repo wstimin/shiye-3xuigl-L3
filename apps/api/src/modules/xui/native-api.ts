@@ -1,4 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
+import { defaultRealityMinVersion, realityMinVersionSchema } from '@shiye/shared';
+import { xuiObject } from './xui-values.js';
 import { z } from "zod";
 import type { XuiClient } from "@shiye/xui-client";
 
@@ -101,6 +103,21 @@ export function nativeCatalog(document: Row) {
   });
 }
 
+export function inboundVersionBody(body: unknown, creating: boolean) {
+  const original = xuiObject(body);
+  const stream = xuiObject(original.streamSettings);
+  if (stream.security !== 'reality') return body;
+  const reality = xuiObject(stream.realitySettings);
+  const version = reality.minClientVer ?? reality.minClient;
+  if (!creating && version === undefined) return body;
+  const parsed = realityMinVersionSchema.safeParse(version ?? defaultRealityMinVersion);
+  if (!parsed.success) throw new BadRequestException('最小客户端版本应为三段数字，例如 1.0.0');
+  const settings = { ...reality, minClientVer: parsed.data };
+  Reflect.deleteProperty(settings, 'minClient');
+  const next = { ...stream, realitySettings: settings };
+  return { ...original, streamSettings: typeof original.streamSettings === 'string' ? JSON.stringify(next) : next };
+}
+
 export async function executeNative(
   client: XuiClient,
   catalog: ReturnType<typeof nativeCatalog>,
@@ -148,10 +165,13 @@ export async function executeNative(
   ) {
     throw new BadRequestException("接口未声明该上传文件字段");
   }
+  const body = /^\/panel\/api\/inbounds\/(add$|update\/)/.test(operation.path)
+    ? inboundVersionBody(input.body, operation.path.endsWith('/add'))
+    : input.body;
   await beforeRequest?.();
   return client.nativeRequest(`${path}${query.size ? `?${query}` : ""}`, {
     method: operation.method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
-    body: input.body,
+    body,
     encoding: operation.encoding,
     file: input.file,
   });

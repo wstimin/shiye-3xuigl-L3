@@ -82,6 +82,7 @@ model AdminUser {
 model Customer {
   id              String         @id @default(cuid())
   name            String         @db.VarChar(100)
+  purchaseLimit   Int?
   loginUsername   String         @unique @db.VarChar(100)
   loginPasswordHash String       @db.VarChar(255)
   loginPasswordEnc String?       @db.Text
@@ -100,6 +101,7 @@ model Customer {
   cards           Card[]
   vpnServices     VpnService[]
   vpnOrders       VpnOrder[]
+  audiencePlans   VpnPlan[] @relation("PlanAudience")
 
   @@index([status])
   @@map("customers")
@@ -164,6 +166,8 @@ model VpnPlan {
   price         Decimal  @db.Decimal(12, 2)
   renewalPrice  Decimal  @db.Decimal(12, 2)
   trafficPacks  Json
+  visibility    String   @default("all") @db.VarChar(12)
+  audience      Customer[] @relation("PlanAudience")
   enabled       Boolean  @default(true)
   sortOrder     Int      @default(0)
   createdAt     DateTime @default(now())
@@ -181,6 +185,8 @@ model VpnService {
   planId           String
   snapshot         Json
   state            String   @default("provisioning") @db.VarChar(24)
+  outboundMode     String?  @db.VarChar(12)
+  outboundChangedAt DateTime?
   remoteName       String   @unique @db.VarChar(80)
   inboundId        Int
   protocol         String   @db.VarChar(40)

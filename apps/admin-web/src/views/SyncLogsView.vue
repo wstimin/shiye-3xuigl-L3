@@ -249,7 +249,7 @@ onMounted(loadLogs);
     </el-table>
   </div>
 
-  <el-dialog v-model="detailDialogVisible" title="同步日志详情" width="min(760px, 92vw)" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="detailDialogVisible" title="同步日志详情" width="min(760px, 92vw)" class="operations-dialog" destroy-on-close>
     <div v-if="selectedLog" class="log-detail-dialog">
       <div class="log-detail-meta">
         <span>{{ formatDate(selectedLog.createdAt) }}</span>

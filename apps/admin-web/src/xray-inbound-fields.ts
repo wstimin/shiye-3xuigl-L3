@@ -5,7 +5,7 @@ export function inboundFieldGroups(keys: string[], record: PanelRecord, field: s
     '': ['remark', 'protocol', 'port', 'listen', 'enable', 'settings', 'streamSettings'],
     settings: ['clients', 'accounts', 'method', 'password', 'auth', 'secretKey', 'peers', 'server', 'rewriteAddress', 'portMap', 'address', 'fakeTlsDomain'],
     streamSettings: ['network', 'security', `${String(record.network || 'tcp')}Settings`, `${String(record.security)}Settings`],
-    realitySettings: ['target', 'dest', 'serverNames', 'privateKey', 'shortIds'],
+    realitySettings: ['target', 'dest', 'serverNames', 'privateKey', 'shortIds', 'minClientVer'],
     tlsSettings: ['serverName', 'certificates', 'alpn'],
     transport: ['host', 'path', 'service_name'],
   };

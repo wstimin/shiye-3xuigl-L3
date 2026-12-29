@@ -11,7 +11,7 @@ function coreFixture() {
   const logs: any[] = [];
   const client = {
     serverStatus: async () => ({ success: true, obj: { xray: { state: 'running', version } } }),
-    getXrayVersion: async () => ({ success: true, obj: ['v26.10.21', 'v26.10.16'] }),
+    getXrayVersion: async () => ({ success: true, obj: ['v26.10.21', 'v26.10.16', 'v26.7.28'] }),
     installXray: async (target: string) => { installs.push(target); version = target.replace(/^v/, ''); return { success: true }; }
   };
   const service = new XuiService({ serviceNode: { findMany: async () => [] }, syncLog: { create: async (data: any) => logs.push(data) } } as never, {} as never, testLocks(), {} as never) as any;
@@ -28,6 +28,14 @@ test('core changes require confirmation and an exact version from the official p
   assert.deepEqual(f.installs, []);
   assert.equal((await f.service.changeXrayVersion('s1', 'v26.10.21')).changed, false);
   assert.deepEqual(f.installs, []);
+});
+
+test('Shadowrocket preset installs the exact available release once and permits a manual switch back', async () => {
+  const f = coreFixture();
+  assert.equal((await f.service.changeXrayVersion('s1', '26.7.28')).version, '26.7.28');
+  assert.equal((await f.service.changeXrayVersion('s1', 'v26.7.28')).changed, false);
+  assert.equal((await f.service.changeXrayVersion('s1', '26.10.21')).version, '26.10.21');
+  assert.deepEqual(f.installs, ['v26.7.28', 'v26.10.21']);
 });
 
 test('core changes report success only after the requested version is running', async () => {

@@ -8,12 +8,9 @@ import 'element-plus/es/components/input/style/css';
 import { ElAlert, ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElMessageBox } from 'element-plus';
 import {
   AlertTriangle,
-  ChevronRight,
   Copy,
   ExternalLink,
-  Image as ImageIcon,
   KeyRound,
-  Layers3,
   Link2,
   LockKeyhole,
   Palette,
@@ -29,7 +26,9 @@ import { readableError } from '@shiye/shared';
 import { api } from '../api';
 import { notifyError } from '../notify';
 
-type BrandSettings = { brandName: string; logoDataUrl: string };
+import { publishBranding, defaultBrand, type Branding as BrandSettings } from '../../../web-shared/branding';
+const layouts = [{ key: 'adminLayout', label: '管理后台' }, { key: 'userLayout', label: '用户中心' }] as const;
+const choices = [{ value: 'cloud', label: '蓝色云端' }, { value: 'amber', label: '琥珀运营' }] as const;
 type BusinessSettings = { cardPurchaseUrl: string };
 type RuntimeSettings = { adminPath: string; activeAdminPath: string; restartRequired: boolean };
 type AdminSettings = { brand: BrandSettings; business: BusinessSettings; runtime: RuntimeSettings };
@@ -43,18 +42,16 @@ type SettingsModule = {
   id: SettingsModuleId;
   title: string;
   description: string;
-  endpoint: string;
-  method: 'PUT' | 'POST';
   tone: 'indigo' | 'emerald' | 'cyan' | 'rose';
   icon: Component;
 };
 
 const defaultRuntime: RuntimeSettings = { adminPath: '/admin', activeAdminPath: '/admin', restartRequired: false };
 const settingsModules: SettingsModule[] = [
-  { id: 'brand', title: '品牌与外观', description: '品牌名称、Logo 与品牌展示', endpoint: '/api/admin/settings', method: 'PUT', tone: 'indigo', icon: Palette },
-  { id: 'business', title: '业务入口', description: '用户端卡密购买地址', endpoint: '/api/admin/settings', method: 'PUT', tone: 'emerald', icon: Link2 },
-  { id: 'runtime', title: '访问与运行', description: '管理后台访问路径', endpoint: '/api/admin/settings', method: 'PUT', tone: 'cyan', icon: Route },
-  { id: 'security', title: '账号安全', description: '管理员登录密码', endpoint: '/api/change-password', method: 'POST', tone: 'rose', icon: LockKeyhole }
+  { id: 'brand', title: '品牌与外观', description: '界面风格、品牌名称与头像', tone: 'indigo', icon: Palette },
+  { id: 'business', title: '业务入口', description: '用户端卡密购买地址', tone: 'emerald', icon: Link2 },
+  { id: 'runtime', title: '访问与运行', description: '管理后台访问路径', tone: 'cyan', icon: Route },
+  { id: 'security', title: '账号安全', description: '管理员登录密码', tone: 'rose', icon: LockKeyhole }
 ];
 
 const activeModuleId = ref<SettingsModuleId>('brand');
@@ -64,7 +61,7 @@ const savingBusiness = ref(false);
 const savingRuntime = ref(false);
 const changingPassword = ref(false);
 const error = ref('');
-const brandForm = reactive<BrandSettings>({ brandName: '十夜服务中心', logoDataUrl: '' });
+const brandForm = reactive<BrandSettings>({ ...defaultBrand });
 const businessForm = reactive<BusinessSettings>({ cardPurchaseUrl: '' });
 const runtimeForm = reactive<RuntimeSettings>({ ...defaultRuntime });
 const passwordForm = reactive({ currentPassword: '', newPassword: '' });
@@ -73,7 +70,7 @@ const savedBusiness = ref<BusinessSettings>({ ...businessForm });
 const savedRuntime = ref<RuntimeSettings>({ ...runtimeForm });
 
 const activeModule = computed(() => settingsModules.find((item) => item.id === activeModuleId.value) ?? settingsModules[0]!);
-const brandDirty = computed(() => brandForm.brandName !== savedBrand.value.brandName || brandForm.logoDataUrl !== savedBrand.value.logoDataUrl);
+const brandDirty = computed(() => brandForm.brandName !== savedBrand.value.brandName || brandForm.logoDataUrl !== savedBrand.value.logoDataUrl || layouts.some(({ key }) => brandForm[key] !== savedBrand.value[key]));
 const businessDirty = computed(() => businessForm.cardPurchaseUrl !== savedBusiness.value.cardPurchaseUrl);
 const runtimeDirty = computed(() => runtimeForm.adminPath !== savedRuntime.value.adminPath);
 const securityDirty = computed(() => Boolean(passwordForm.currentPassword || passwordForm.newPassword));
@@ -115,7 +112,7 @@ function fetchSettings() {
 }
 
 function applySettings(settings: AdminSettings) {
-  const brand = settings.brand || { brandName: '十夜服务中心', logoDataUrl: '' };
+  const brand = settings.brand || { ...defaultBrand };
   const business = settings.business || { cardPurchaseUrl: '' };
   const runtime = settings.runtime || defaultRuntime;
   Object.assign(brandForm, brand);
@@ -150,7 +147,7 @@ async function updateSettings(payload: SettingsUpdatePayload) {
 }
 
 function assertSettingsMatch(payload: SettingsUpdatePayload, settings: AdminSettings) {
-  if (payload.brand && (settings.brand?.brandName !== payload.brand.brandName || settings.brand?.logoDataUrl !== payload.brand.logoDataUrl)) {
+  if (payload.brand && (settings.brand?.brandName !== payload.brand.brandName || settings.brand?.logoDataUrl !== payload.brand.logoDataUrl || layouts.some(({ key }) => settings.brand[key] !== payload.brand?.[key]))) {
     throw new Error('品牌设置未保存');
   }
   if (payload.business && settings.business?.cardPurchaseUrl !== payload.business.cardPurchaseUrl) {
@@ -169,10 +166,10 @@ async function saveBrand() {
     const settings = await updateSettings({ brand: { ...brandForm } });
     Object.assign(brandForm, settings.brand);
     savedBrand.value = { ...settings.brand };
-    window.dispatchEvent(new CustomEvent('shiye:branding-updated', { detail: settings.brand }));
+    publishBranding(settings.brand);
     ElMessage.success('品牌与外观设置已保存');
   } catch (err) {
-    showError(err, '保存品牌设置失败');
+    showError(err, '保存品牌与外观失败');
   } finally {
     savingBrand.value = false;
   }
@@ -246,7 +243,7 @@ async function changePassword() {
   changingPassword.value = true;
   error.value = '';
   try {
-    await api('/api/change-password', { method: 'POST', body: { ...passwordForm } });
+    await api('/api/change-password', { method: 'POST', body: { ...passwordForm, entry: 'admin' } });
     Object.assign(passwordForm, { currentPassword: '', newPassword: '' });
     ElMessage.success('密码已修改，正在返回登录页');
     window.setTimeout(() => window.location.reload(), 700);
@@ -391,19 +388,8 @@ onMounted(loadSettings);
 
     <el-alert v-if="error" class="page-alert" :title="error" type="error" show-icon closable @close="error = ''" />
 
-    <div class="metric-grid compact-metrics operations-stat-grid settings-overview-grid">
-      <div class="metric operations-stat-card"><span class="operations-stat-icon tone-indigo"><Layers3 :size="19" /></span><div><span>配置模块</span><strong>{{ settingsModules.length }}</strong><small>{{ changedModuleCount ? `${changedModuleCount} 项修改待保存` : '所有配置均已同步' }}</small></div></div>
-      <div class="metric operations-stat-card"><span class="operations-stat-icon tone-emerald"><ImageIcon :size="19" /></span><div><span>品牌标识</span><strong>{{ brandForm.logoDataUrl ? '完整' : '基础' }}</strong><small>{{ brandForm.logoDataUrl ? '名称与 Logo 已配置' : '当前使用文字标识' }}</small></div></div>
-      <div class="metric operations-stat-card"><span class="operations-stat-icon" :class="businessForm.cardPurchaseUrl ? 'tone-cyan' : 'tone-amber'"><Link2 :size="19" /></span><div><span>购买入口</span><strong>{{ businessForm.cardPurchaseUrl ? '已接入' : '未配置' }}</strong><small>{{ businessForm.cardPurchaseUrl ? '用户端入口可展示' : '不会显示购买入口' }}</small></div></div>
-      <div class="metric operations-stat-card"><span class="operations-stat-icon tone-rose"><ShieldCheck :size="19" /></span><div><span>后台路径</span><strong class="settings-path-stat" :title="runtimeForm.activeAdminPath">{{ runtimeForm.activeAdminPath }}</strong><small>当前访问地址已生效</small></div></div>
-    </div>
-
     <div class="settings-console-layout">
       <aside class="panel settings-console-navigation">
-        <div class="settings-navigation-head">
-          <strong>配置模块</strong>
-          <span>选择需要管理的设置项</span>
-        </div>
         <nav aria-label="系统设置模块">
           <button
             v-for="item in settingsModules"
@@ -416,7 +402,6 @@ onMounted(loadSettings);
             <span class="settings-navigation-icon"><component :is="item.icon" :size="18" /></span>
             <span class="settings-navigation-copy"><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span>
             <span class="settings-navigation-state" :class="moduleStatus(item.id).tone">{{ moduleStatus(item.id).label }}</span>
-            <ChevronRight :size="16" class="settings-navigation-arrow" />
           </button>
         </nav>
         <div class="settings-navigation-footer">
@@ -433,14 +418,20 @@ onMounted(loadSettings);
           </div>
           <div class="settings-workspace-meta">
             <span class="settings-state-badge">{{ moduleStatus(activeModule.id).label }}</span>
-            <span v-if="moduleChanged(activeModule.id)" class="settings-change-badge"><i></i>存在未保存修改</span>
           </div>
         </header>
 
         <section v-if="activeModuleId === 'brand'" class="settings-workspace-body settings-brand-workspace">
           <div class="settings-form-section">
-            <div class="settings-section-heading"><div><strong>品牌信息</strong><span>保存后同步更新管理端、用户端和登录页的品牌展示。</span></div></div>
+            <div class="settings-section-heading"><span>可分别选择两端的布局。各账号的亮暗偏好保持不变。</span></div>
             <el-form :model="brandForm" label-position="top">
+              <fieldset v-for="item in layouts" :key="item.key" class="layout-picker">
+                <legend>{{ item.label }}与登录页</legend>
+                <label v-for="choice in choices" :key="choice.value" :class="choice.value">
+                  <input v-model="brandForm[item.key]" :name="item.key" type="radio" :value="choice.value" />
+                  <i></i>{{ choice.label }}
+                </label>
+              </fieldset>
               <el-form-item label="品牌名称" required>
                 <el-input v-model="brandForm.brandName" maxlength="80" show-word-limit placeholder="例如：十夜服务中心" />
               </el-form-item>
@@ -465,8 +456,9 @@ onMounted(loadSettings);
             <span class="settings-preview-label">品牌预览</span>
             <BrandMark :src="brandForm.logoDataUrl" :name="brandForm.brandName" />
             <strong>{{ brandForm.brandName.trim() || '未命名系统' }}</strong>
-            <small>管理控制台</small>
-            <div class="settings-preview-status"><i></i>品牌配置预览</div>
+            <div v-for="item in layouts" :key="item.key" class="preview-layout">
+              {{ item.label }} <strong>{{ choices.find(c => c.value === brandForm[item.key])?.label }}</strong>
+            </div>
           </div>
         </section>
 
@@ -549,7 +541,7 @@ onMounted(loadSettings);
           <span>{{ moduleChanged(activeModule.id) ? '当前模块有尚未保存的修改' : '当前模块配置已同步' }}</span>
           <div>
             <el-button :disabled="!moduleChanged(activeModule.id)" @click="resetActiveModule">撤销修改</el-button>
-            <el-button v-if="activeModuleId === 'brand'" type="primary" :loading="savingBrand" :disabled="!brandDirty || !brandForm.brandName.trim()" @click="saveBrand"><Save :size="15" />保存品牌设置</el-button>
+            <el-button v-if="activeModuleId === 'brand'" type="primary" :loading="savingBrand" :disabled="!brandDirty || !brandForm.brandName.trim()" @click="saveBrand"><Save :size="15" />保存品牌与外观</el-button>
             <el-button v-else-if="activeModuleId === 'business'" type="primary" :loading="savingBusiness" :disabled="!businessDirty || !businessUrlValid" @click="saveBusiness"><Save :size="15" />保存业务入口</el-button>
             <el-button v-else-if="activeModuleId === 'runtime'" type="primary" :loading="savingRuntime" :disabled="!runtimeDirty || Boolean(runtimePathError)" @click="saveRuntime"><Save :size="15" />保存管理路径</el-button>
             <el-button v-else type="primary" :loading="changingPassword" :disabled="!passwordForm.currentPassword || passwordForm.newPassword.length < 8" @click="changePassword"><KeyRound :size="15" />修改密码</el-button>
@@ -559,3 +551,15 @@ onMounted(loadSettings);
     </div>
   </div>
 </template>
+
+<style scoped>
+.preview-layout { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:13px }
+.preview-layout strong { color:var(--text) }
+.layout-picker { display:flex; flex-wrap:wrap; gap:10px; min-width:0; padding:0; margin:0 0 18px; border:0 }
+.layout-picker legend { margin-bottom:8px; font-size:14px }
+.layout-picker label { display:flex; align-items:center; gap:8px; border:1px solid var(--border-strong); padding:10px; border-radius:8px; cursor:pointer }
+.layout-picker label:has(:checked) { border-color:var(--primary-strong); background:var(--primary-soft) }
+.layout-picker input { accent-color:var(--primary-strong); margin:0 }
+.layout-picker i { width:14px; height:14px; border-radius:4px; background:#2359ef }
+.layout-picker .amber i { background:#ffca42 }
+</style>

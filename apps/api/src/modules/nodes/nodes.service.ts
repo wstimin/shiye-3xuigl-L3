@@ -1,6 +1,6 @@
 import { assertNoSoldServices, removePanel } from '../vpn/vpn-guard.js';
 import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { customerNodeCreateSchema, serviceNodeUpsertSchema, socksNodeUpsertSchema, xuiServerUpsertSchema } from '@shiye/shared';
+import { defaultRealityMinVersion, customerNodeCreateSchema, serviceNodeUpsertSchema, socksNodeUpsertSchema, xuiServerUpsertSchema } from '@shiye/shared';
 import type { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -1617,9 +1617,8 @@ export class NodesService {
       xhttpMode: input.xhttpMode === undefined ? previous.xhttpMode || 'auto' : input.xhttpMode,
       realityTarget: input.realityTarget === undefined ? previous.realityTarget || '' : input.realityTarget || '',
       realityServerName: input.realityServerName === undefined ? previous.realityServerName || '' : input.realityServerName || '',
-      realityMinClientVersion: input.realityMinClientVersion === undefined
-        ? previous.realityMinClientVersion || ''
-        : input.realityMinClientVersion || '',
+      realityMinClientVersion: input.realityMinClientVersion ?? previous.realityMinClientVersion ??
+        (!current && input.encryption === 'reality' && remotePatch.remoteMode === 'create' ? defaultRealityMinVersion : ''),
       socksRelayEnabled: input.socksRelayEnabled === undefined ? Boolean(previous.socksRelayEnabled) : input.socksRelayEnabled,
       socksNodeId: input.socksNodeId === undefined ? previous.socksNodeId || null : input.socksNodeId || null
     };

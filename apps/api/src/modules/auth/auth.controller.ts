@@ -1,4 +1,5 @@
-import { registrationSchema } from '@shiye/shared';
+import { Roles } from '../../shared/roles.decorator.js';
+import { userCredentialsSchema, registrationSchema } from '@shiye/shared';
 import { Ip, Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
 import { changePasswordSchema, loginSchema } from '@shiye/shared';
 import type { z } from 'zod';
@@ -40,6 +41,19 @@ export class AuthController {
   @UseGuards(AuthGuard)
   me(@CurrentUser() user: SessionUser) {
     return user;
+  }
+
+  @Post('user/credentials')
+  @UseGuards(AuthGuard)
+  @Roles('user')
+  async updateCredentials(
+    @Body(new ZodValidationPipe(userCredentialsSchema)) body: z.infer<typeof userCredentialsSchema>,
+    @CurrentUser() user: SessionUser,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    const result = await this.auth.updateCredentials(user, body);
+    response.setHeader('Set-Cookie', clearSessionCookie('user'));
+    return result;
   }
 
   @Post('change-password')

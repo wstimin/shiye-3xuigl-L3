@@ -5,15 +5,12 @@ import { ArrowRight, ChevronRight, CircleAlert, ClipboardList, CreditCard, GitBr
 import LoginScreen from '../../web-shared/LoginScreen.vue';
 import BrandMark from '../../web-shared/BrandMark.vue';
 import ThemeToggle from '../../web-shared/ThemeToggle.vue';
-import { applyBranding } from '../../web-shared/branding';
+import { useBranding } from '../../web-shared/branding';
 import { api, onSessionExpired } from './api';
 import { preloadRoute, routeLoadError, routeLoading } from './router';
 
 type SessionUser = { role: string; username: string };
-type Branding = { brandName: string; logoDataUrl: string };
 
-const fallbackBrandName = '十夜服务中心';
-const brandingUpdatedEvent = 'shiye:branding-updated';
 const appVersion = __SHIYE_BUILD_INFO__.version;
 const navSections = [
   { label: '运营中心', items: [
@@ -57,7 +54,7 @@ const loggingIn = ref(false);
 const loginError = ref('');
 const mobileNavOpen = ref(false);
 const user = ref<SessionUser | null>(null);
-const branding = reactive<Branding>({ brandName: fallbackBrandName, logoDataUrl: '' });
+const branding = useBranding(api);
 const loginForm = reactive({ username: '', password: '' });
 const route = useRoute();
 let stopSessionExpired: (() => void) | undefined;
@@ -73,19 +70,6 @@ watch(user, session => {
     if (user.value) for (const path of ['/panels', '/services']) preloadRoute(path);
   }, 800);
 });
-
-async function loadBranding() {
-  try {
-    const payload = await api<{ settings: Branding }>('/api/public/branding');
-    branding.brandName = payload.settings.brandName || fallbackBrandName;
-    branding.logoDataUrl = payload.settings.logoDataUrl || '';
-  } catch {
-    branding.brandName = fallbackBrandName;
-    branding.logoDataUrl = '';
-  } finally {
-    applyBrowserBranding(branding);
-  }
-}
 
 async function loadMe() {
   checking.value = true;
@@ -123,7 +107,6 @@ async function logout() {
   user.value = null;
 }
 
-function applyBrowserBranding(settings: Branding) { applyBranding(settings, fallbackBrandName); }
 
 function handleSessionExpired() {
   if (!user.value) return;
@@ -132,27 +115,17 @@ function handleSessionExpired() {
   loginError.value = '登录已失效';
 }
 
-function handleBrandingUpdated(event: Event) {
-  const next = (event as CustomEvent<Partial<Branding>>).detail || {};
-  branding.brandName = next.brandName || fallbackBrandName;
-  branding.logoDataUrl = next.logoDataUrl || '';
-  applyBrowserBranding(branding);
-}
-
 function reloadPage() {
   window.location.reload();
 }
 
 onMounted(() => {
   stopSessionExpired = onSessionExpired(handleSessionExpired);
-  window.addEventListener(brandingUpdatedEvent, handleBrandingUpdated);
-  void loadBranding();
   void loadMe();
 });
 
 onUnmounted(() => {
   stopSessionExpired?.();
-  window.removeEventListener(brandingUpdatedEvent, handleBrandingUpdated);
 });
 </script>
 

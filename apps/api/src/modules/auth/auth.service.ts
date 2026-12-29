@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import type { registrationSchema } from '@shiye/shared';
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import type { registrationSchema, userCredentialsSchema } from '@shiye/shared';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { changePasswordSchema, loginSchema } from '@shiye/shared';
 import type { z } from 'zod';
 import bcrypt from 'bcryptjs';
@@ -71,18 +71,45 @@ export class AuthService {
       return { message: '密码已修改，请重新登录' };
     }
 
-    if (!user.customerId) throw new UnauthorizedException('登录已失效，请重新登录');
-    const customer = await this.prisma.customer.findUnique({ where: { id: user.customerId } });
-    if (!customer || customer.status !== 'active') throw new NotFoundException('用户不存在或已禁用');
+    return this.updateCredentials(user, input);
+  }
 
+  async updateCredentials(user: SessionUser, input: z.infer<typeof userCredentialsSchema>) {
+    if (user.role !== 'user' || !user.customerId) throw new UnauthorizedException('请使用用户账号登录');
+    const customer = await this.prisma.customer.findUnique({ where: { id: user.customerId } });
+    if (!customer || customer.status !== 'active' ||
+        user.credentialVersion !== credentialVersion(customer.loginPasswordHash)) {
+      throw new UnauthorizedException('登录已失效，请重新登录');
+    }
     await this.assertPassword(input.currentPassword, customer.loginPasswordHash);
-    const loginPasswordHash = await bcrypt.hash(input.newPassword, 12);
-    await this.prisma.customer.update({ where: { id: customer.id }, data: { loginPasswordHash, loginPasswordEnc: this.encryption.encrypt(input.newPassword) } });
-    return { message: '密码已修改，请重新登录' };
+    const username = input.username ?? customer.loginUsername;
+    if (username === customer.loginUsername && !input.newPassword) throw new BadRequestException('用户名没有变化');
+    // Rotate the hash on rename too, so every earlier session is revoked.
+    const loginPasswordHash = await bcrypt.hash(input.newPassword ?? input.currentPassword, 12);
+    try {
+      await this.prisma.customer.update({
+        where: {
+          id: customer.id, status: 'active', loginUsername: customer.loginUsername,
+          loginPasswordHash: customer.loginPasswordHash
+        },
+        data: {
+          loginUsername: username,
+          name: customer.name === customer.loginUsername ? username : undefined,
+          loginPasswordHash,
+          loginPasswordEnc: input.newPassword ? this.encryption.encrypt(input.newPassword) : undefined
+        }
+      });
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'P2002') throw new ConflictException('用户名已被使用');
+      if (code === 'P2025') throw new ConflictException('账户已变更，请重新登录');
+      throw error;
+    }
+    return { username, message: '登录信息已更新，请重新登录' };
   }
 
   private async assertPassword(plain: string, hash: string) {
     const valid = await bcrypt.compare(plain, hash);
-    if (!valid) throw new UnauthorizedException('当前密码错误');
+    if (!valid) throw new BadRequestException('当前密码错误');
   }
 }

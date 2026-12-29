@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { randomUuid } from '@shiye/shared';
+import { defaultRealityMinVersion, randomUuid } from '@shiye/shared';
 import RemarkTemplate from './RemarkTemplate.vue';
 import RealityProbe from './RealityProbe.vue';
 import XuiTlsCertificates from './XuiTlsCertificates.vue';
@@ -81,6 +81,7 @@ const keys = computed(() =>
     ...new Set([
       ...Object.keys((isObject.value ? props.modelValue : {}) || {}),
       ...Object.keys(schema.value.properties || {}),
+      ...(props.compact && props.field === 'realitySettings' ? ['minClientVer'] : []),
     ]),
   ].filter((key) => !["__proto__", "prototype", "constructor", ...(props.omit || [])].includes(key)),
 );
@@ -201,6 +202,7 @@ function changeKey(key: string, value: unknown) {
         target: "",
         serverNames: [],
         privateKey: "",
+        ...(props.compact ? { minClientVer: defaultRealityMinVersion } : {}),
         shortIds: [randomUuid().replace(/-/g, '').slice(0, 16)],
       };
   }
@@ -310,7 +312,7 @@ async function readConfig(event: Event) {
         >
       </div>
       <PanelFields
-        :model-value="record[key]"
+        :model-value="key === 'minClientVer' ? record[key] ?? record.minClient : record[key]"
         :schema="schema.properties?.[key]"
         :field="key"
         :readonly="
@@ -458,6 +460,7 @@ async function readConfig(event: Event) {
             : 'text'
       "
       :value="inputValue"
+      :placeholder="field === 'minClientVer' ? '例如 1.0.0，留空使用内核默认值' : undefined"
       :aria-label="fieldLabel(field)"
       :disabled="disabled"
       :required="required"

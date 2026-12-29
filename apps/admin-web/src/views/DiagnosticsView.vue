@@ -415,7 +415,7 @@ onMounted(() => loadDiagnostics(false));
       <span>正在连接数据库、面板并采集系统资源。</span>
     </div>
 
-    <el-dialog v-model="detailVisible" class="operations-dialog diagnostics-detail-dialog" width="620px" append-to-body>
+    <el-dialog align-center v-model="detailVisible" class="operations-dialog diagnostics-detail-dialog" width="620px" append-to-body>
       <template #header>
         <div v-if="selectedCheck" class="diagnostics-dialog-title">
           <span class="diagnostics-check-icon" :class="`is-${selectedCheck.status}`"><component :is="checkIcon(selectedCheck.key)" :size="19" /></span>
@@ -437,7 +437,7 @@ onMounted(() => loadDiagnostics(false));
       <template #footer><el-button @click="detailVisible = false">关闭</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="logVisible" class="operations-dialog diagnostics-detail-dialog" title="同步日志详情" width="660px" append-to-body>
+    <el-dialog align-center v-model="logVisible" class="operations-dialog diagnostics-detail-dialog" title="同步日志详情" width="660px" append-to-body>
       <template v-if="selectedLog">
         <div class="diagnostics-detail-meta diagnostics-log-meta">
           <div><span>时间</span><strong>{{ formatDate(selectedLog.createdAt) }}</strong></div>

@@ -626,7 +626,7 @@ onMounted(loadChannels);
       </div>
     </div>
 
-    <el-dialog
+    <el-dialog align-center
       v-model="channelDialogVisible"
       :title="editingChannelId ? `配置${channelForm.name}` : `新增${providerName(channelForm.provider)}通道`"
       width="920px"

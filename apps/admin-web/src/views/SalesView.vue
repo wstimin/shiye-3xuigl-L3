@@ -6,6 +6,7 @@ import { ChevronLeft, Plus } from 'lucide-vue-next';
 import { randomUuid, vpnOfferSchema, vpnPlanSchema } from '@shiye/shared';
 import { money } from '../../../web-shared/vpn';
 import '../../../web-shared/vpn.css';
+import PlanAudience from '../components/PlanAudience.vue';
 import type { Settings, Plan, Offer } from '../vpn';
 import { api } from '../api';
 
@@ -31,15 +32,19 @@ const offer = ref<Offer>(),
   ready = ref(false);
 const show = (e: unknown) => ElMessage.error(e instanceof Error ? e.message : '操作未完成');
 async function load(resetForm = true) {
-  const data = await api<{ offers: Offer[] }>('/api/admin/vpn/offers');
+  const data = await api<{ offers: Offer[] }>('/api/admin/vpn/offers?serverId=' + encodeURIComponent(serverId));
   offer.value = data.offers.find((o) => o.serverId === serverId);
   if (resetForm && offer.value) form.value = vpnOfferSchema.parse(offer.value);
   ready.value = true;
 }
 function edit(plan?: Plan) {
-  draft.value = plan
-    ? { ...vpnPlanSchema.parse(plan), id: plan.id }
-    : {
+  if (plan) {
+    const { visibility = 'all', audience = [], ...fields } = plan;
+    draft.value = { ...vpnPlanSchema.parse(fields), id: plan.id, visibility, audience: [...audience] };
+  } else {
+    draft.value = {
+        visibility: 'all',
+        audience: [],
         name: '',
         trafficGb: 50,
         displayFactor: 1,
@@ -50,10 +55,17 @@ function edit(plan?: Plan) {
         sortOrder: offer.value?.plans.length || 0,
         trafficPacks: [],
       };
+  }
 }
 async function save(plan?: Plan) {
   if (busy.value) return;
-  const input = plan ? vpnPlanSchema.safeParse(plan) : vpnOfferSchema.safeParse(form.value);
+  if (plan && plan.visibility !== 'all' && !plan.audience?.length) return ElMessage.warning('请至少选择一位用户');
+  const input = plan
+    ? vpnPlanSchema.safeParse({
+        ...plan,
+        customerIds: plan.visibility === 'all' ? [] : plan.audience?.map(user => user.id),
+      })
+    : vpnOfferSchema.safeParse(form.value);
   if (!input.success) return ElMessage.error('请检查名称、价格、流量与有效期，金额最多两位小数');
   busy.value = true;
   try {
@@ -174,6 +186,7 @@ onMounted(() => load().catch(show));
             >
           </div>
           <span>售价 {{ money(p.price) }} · 续期 {{ money(p.renewalPrice) }}</span>
+          <span class="muted">{{ p.visibility === 'include' ? '仅限 ' + p.audience?.length + ' 人' : p.visibility === 'exclude' ? '排除 ' + p.audience?.length + ' 人' : '所有用户可见' }}</span>
           <div class="v-row">
             <span class="v-tag" :class="{ ok: p.enabled }">{{ p.enabled ? '已启用' : '停售' }}</span
             ><button class="v-link" @click="edit(p)">编辑规格</button>
@@ -202,6 +215,7 @@ onMounted(() => load().catch(show));
           /></label>
           <label>排序（小号在前）<input v-model.number="draft.sortOrder" required type="number" min="0" /></label>
         </div>
+        <PlanAudience v-model:visibility="draft.visibility" v-model:audience="draft.audience" :disabled="busy" />
         <p class="v-note">
           用户看到 {{ +(draft.trafficGb * draft.displayFactor).toFixed(5) }} GB · {{ draft.days }} 天 ·
           {{ money(draft.price) }}。每期恢复基础额度，加购流量不结转。

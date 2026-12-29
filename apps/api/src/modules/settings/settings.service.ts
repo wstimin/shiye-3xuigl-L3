@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { settingsUpdateSchema } from '@shiye/shared';
+import { settingsUpdateSchema, type Layout } from '@shiye/shared';
 import { Prisma } from '@prisma/client';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,6 +7,8 @@ import type { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 type BrandSettings = {
+  adminLayout: Layout;
+  userLayout: Layout;
   brandName: string;
   logoDataUrl: string;
 };
@@ -32,6 +34,8 @@ export class SettingsService {
     ]);
     const value = settingObject<BrandSettings>(customRow?.value ?? defaultRow?.value);
     return {
+      adminLayout: value.adminLayout === 'cloud' ? 'cloud' : 'amber',
+      userLayout: value.userLayout === 'amber' ? 'amber' : 'cloud',
       brandName: value.brandName || '十夜服务中心',
       logoDataUrl: value.logoDataUrl || ''
     };
@@ -55,7 +59,12 @@ export class SettingsService {
 
   async updateSettings(input: SettingsUpdateInput) {
     if (input.brand) {
-      const value = toJsonValue(input.brand);
+      const previous = await this.publicBranding();
+      const value = toJsonValue({
+        ...input.brand,
+        adminLayout: input.brand.adminLayout ?? previous.adminLayout,
+        userLayout: input.brand.userLayout ?? previous.userLayout
+      });
       await this.prisma.$transaction([
         this.prisma.systemSetting.upsert({
           where: { key: 'brand' },
@@ -113,7 +122,9 @@ export class SettingsService {
   }
 
   private assertSettingsSaved(input: SettingsUpdateInput, saved: Awaited<ReturnType<SettingsService['adminSettings']>>) {
-    if (input.brand && (saved.brand.brandName !== input.brand.brandName || saved.brand.logoDataUrl !== input.brand.logoDataUrl)) {
+    if (input.brand && (saved.brand.brandName !== input.brand.brandName || saved.brand.logoDataUrl !== input.brand.logoDataUrl ||
+      (input.brand.adminLayout && saved.brand.adminLayout !== input.brand.adminLayout) ||
+      (input.brand.userLayout && saved.brand.userLayout !== input.brand.userLayout))) {
       throw new InternalServerErrorException('品牌设置保存失败');
     }
     if (input.business && saved.business.cardPurchaseUrl !== input.business.cardPurchaseUrl) {

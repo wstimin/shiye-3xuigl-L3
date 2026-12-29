@@ -23,6 +23,22 @@ test('S-UI preserves panel paths, sends Token and form encoded native JSON witho
   assert.equal(calls[1]!.init.redirect, 'error');
 });
 
+test('S-UI sends an empty list for new clients without custom links and preserves supplied links', async () => {
+  const sent: unknown[] = [];
+  const client = new SuiClient({ baseUrl: 'https://panel.example.com/app', token: 'fixture', fetchImpl: async (_, init) => {
+    const form = new URLSearchParams(init!.body as URLSearchParams);
+    sent.push(JSON.parse(form.get('data')!));
+    return json({});
+  } });
+  const data = { name: 'alice' };
+  const custom = { ...data, links: ['custom'] };
+  await client.save('clients', 'new', data);
+  await client.save('clients', 'new', custom);
+  await client.save('clients', 'edit', custom);
+  assert.deepEqual(sent, [{ name: 'alice', links: [] }, custom, custom]);
+  assert.deepEqual(data, { name: 'alice' });
+});
+
 test('S-UI resolves tagged resource deletes by current ID and sends a JSON tag string', async () => {
   for (const object of ['inbounds', 'outbounds', 'endpoints', 'services'] as const) {
     const calls: { url: string; init: RequestInit }[] = [];

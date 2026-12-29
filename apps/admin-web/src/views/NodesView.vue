@@ -36,7 +36,7 @@ import {
   UploadCloud,
   Waypoints
 } from 'lucide-vue-next';
-import { readableError } from '@shiye/shared';
+import { defaultRealityMinVersion, readableError } from '@shiye/shared';
 import { api } from '../api';
 import { entityInitial } from '../entity-avatar';
 import { notifyError } from '../notify';
@@ -182,7 +182,7 @@ const form = reactive({
   xhttpMode: 'auto',
   realityTarget: '',
   realityServerName: '',
-  realityMinClientVersion: '',
+  realityMinClientVersion: defaultRealityMinVersion,
   priceMonthly: 0,
   trafficLimitGb: 0,
   enabled: true,
@@ -192,6 +192,10 @@ const form = reactive({
 });
 
 const enabledSocksNodes = computed(() => socksNodes.value.filter((item) => item.enabled));
+const boundNode = computed(() => nodes.value.find(node => node.id === editingId.value &&
+  node.serverId === form.serverId && node.inboundId === form.inboundId));
+const canEditRealityVersion = computed(() => form.encryption === 'reality' && (form.remoteMode === 'create' ||
+  (boundNode.value && (boundNode.value.ownership === 'managed' || form.takeover))));
 const enabledNodeCount = computed(() => nodes.value.filter((item) => item.enabled).length);
 const socksRelayNodeCount = computed(() => nodes.value.filter((item) => item.config?.socksRelayEnabled).length);
 const inboundReadyNodeCount = computed(() => nodes.value.filter((item) => item.inboundId).length);
@@ -268,6 +272,7 @@ async function saveNode() {
     const path = editingId.value ? `/api/admin/service-nodes/${editingId.value}` : '/api/admin/service-nodes';
     const body = form.remoteMode === 'bind'
       ? Object.fromEntries(Object.entries(form).filter(([key]) => ![
+        ...(!canEditRealityVersion.value ? ['realityMinClientVersion'] : []),
         'transport',
         'tcpHeaderType',
         'transportHost',
@@ -565,7 +570,7 @@ function resetForm() {
     xhttpMode: 'auto',
     realityTarget: '',
     realityServerName: '',
-    realityMinClientVersion: '',
+    realityMinClientVersion: defaultRealityMinVersion,
     priceMonthly: 0,
     trafficLimitGb: 0,
     enabled: true,
@@ -860,7 +865,7 @@ watch(() => form.transport, () => {
   </section>
   <ServicePricingDialog v-if="suiEditing" :node="suiEditing" @close="suiEditing = null" @saved="loadNodes" />
 
-  <el-dialog
+  <el-dialog align-center
     v-model="dialogVisible"
     title="3x-ui 业务入站设置"
     width="min(920px, 94vw)"
@@ -927,14 +932,15 @@ watch(() => form.transport, () => {
             <el-form-item label="Reality SNI">
               <el-input v-model="form.realityServerName" readonly placeholder="自动检测后填写" />
             </el-form-item>
-            <el-form-item label="最小客户端版本">
-              <el-input v-model="form.realityMinClientVersion" maxlength="40" placeholder="留空表示不限制" />
-            </el-form-item>
             <el-form-item class="node-dialog-full">
               <el-button class="node-secondary-button" :loading="detectingReality" :disabled="!form.serverId" @click="detectReality"><RefreshCw :size="15" />重新检测</el-button>
               <span v-if="realityDetectionError" class="node-reality-error">{{ realityDetectionError }}</span>
             </el-form-item>
           </template>
+          <el-form-item v-if="form.encryption === 'reality' && (form.remoteMode === 'create' || boundNode)" label="最小客户端版本">
+            <el-input v-model="form.realityMinClientVersion" :disabled="!canEditRealityVersion" maxlength="40" placeholder="例如 1.0.0，留空使用内核默认值" />
+            <span v-if="!canEditRealityVersion" class="muted-text">接管远端入站后可修改版本</span>
+          </el-form-item>
         </div>
       </section>
 

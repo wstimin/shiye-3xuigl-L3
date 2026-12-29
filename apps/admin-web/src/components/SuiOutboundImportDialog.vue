@@ -117,7 +117,7 @@ async function run(save: boolean) {
 }
 </script>
 <template>
-  <ElDialog
+  <ElDialog align-center
     :model-value="modelValue"
     title="导入 S-UI 出站"
     width="min(720px, 94vw)"

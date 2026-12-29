@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const defaultRealityMinVersion = '1.0.0';
+export const realityMinVersionSchema = z.string().trim().max(40).regex(/^(?:\d+\.\d+\.\d+)?$/, '最小客户端版本格式应为 1.0.0');
+
 export const serviceNodeProtocolValues = [
   'vless',
   'vmess',
@@ -78,7 +81,7 @@ export const serviceNodeUpsertSchema = z.object({
   xhttpMode: serviceNodeXhttpModeSchema.default('auto'),
   realityTarget: z.string().trim().max(255).optional().or(z.literal('')),
   realityServerName: z.string().trim().max(255).optional().or(z.literal('')),
-  realityMinClientVersion: z.string().trim().max(40).regex(/^\d+\.\d+\.\d+$/, '最小客户端版本格式应为 1.0.0').optional().or(z.literal('')),
+  realityMinClientVersion: realityMinVersionSchema.optional(),
   socksRelayEnabled: z.boolean().default(false),
   socksNodeId: z.string().trim().optional().or(z.literal('')),
   priceMonthly: z.coerce.number().finite().min(0).default(0),

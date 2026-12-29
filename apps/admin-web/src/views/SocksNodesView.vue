@@ -479,7 +479,7 @@ onMounted(loadNodes);
     <footer class="socks-list-footer">显示 {{ filteredNodes.length }} / {{ nodes.length }} 个真实 SOCKS 出站</footer>
   </section>
 
-  <el-dialog :model-value="Boolean(applying)" title="使用 SOCKS 模板" width="min(560px, 94vw)" :close-on-click-modal="!applyingBusy" :close-on-press-escape="!applyingBusy" :show-close="!applyingBusy" @update:model-value="!applyingBusy && (applying = null)">
+  <el-dialog align-center :model-value="Boolean(applying)" title="使用 SOCKS 模板" width="min(560px, 94vw)" :close-on-click-modal="!applyingBusy" :close-on-press-escape="!applyingBusy" :show-close="!applyingBusy" @update:model-value="!applyingBusy && (applying = null)">
     <el-form label-position="top">
       <el-form-item label="目标面板"><el-select v-model="applyServerId" aria-label="模板目标面板" :disabled="applyingBusy" style="width: 100%"><el-option v-for="server in enabledServers" :key="server.id" :label="`${server.provider === 'sui' ? 'S-UI' : '3x-ui'} · ${server.name}`" :value="server.id" /></el-select></el-form-item>
       <el-form-item label="出站名称"><el-input v-model="applyName" maxlength="120" :disabled="applyingBusy" placeholder="输入便于识别的名称" /></el-form-item>
@@ -487,7 +487,7 @@ onMounted(loadNodes);
     </el-form>
     <template #footer><el-button :disabled="applyingBusy" @click="applying = null">取消</el-button><el-button type="primary" :loading="applyingBusy" :disabled="!applyServerId || !applyName.trim()" @click="applyTemplate">创建出站</el-button></template>
   </el-dialog>
-  <el-dialog
+  <el-dialog align-center
     v-model="dialogVisible"
     :title="editingId ? '编辑 SOCKS 出站' : '添加 SOCKS 出站'"
     width="min(680px, 94vw)"

@@ -1,3 +1,4 @@
+import { personalTag } from '../nodes/outbound-config.js';
 import { assertNoSoldServices, removePanel } from '../vpn/vpn-guard.js';
 import {
   BadGatewayException,
@@ -55,7 +56,7 @@ export class SuiService {
       const client = await this.client(id);
       const response = await this.remote(() => client.read('outbounds'));
       if (!Array.isArray(response.outbounds)) throw new BadGatewayException('S-UI 出站响应无效');
-      const socks = (response.outbounds as Record<string, unknown>[]).filter(row => row && typeof row === 'object' && row.type === 'socks');
+      const socks = (response.outbounds as Record<string, unknown>[]).filter(row => row && typeof row === 'object' && row.type === 'socks' && !personalTag(row.tag));
       let skipped = 0;
       const imported = await this.prisma.$transaction(async tx => {
         const ids: string[] = [];

@@ -103,3 +103,10 @@ test('S-UI separate routing cannot be overwritten or bypass its resource referen
   ]) await assert.rejects(() => service.save('sui', input as never), /独立路由/);
   assert.equal(writes, 0);
 });
+
+test('fresh S-UI null collections allow first client and route without masking missing resources', async () => {
+  const client = new SuiClient({ baseUrl: 'https://sui.example.com/app', token: 'fixture', fetchImpl: async () =>
+    new Response(JSON.stringify({ success: true, obj: { inbounds: null, clients: null, endpoints: null, rules: null, config: null } })) });
+  assert.deepEqual(await client.request('load'), { inbounds: [], clients: [], endpoints: [], rules: [], config: null });
+  assert.equal((await client.read('outbounds')).outbounds, undefined);
+});

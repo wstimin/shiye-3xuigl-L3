@@ -42,7 +42,7 @@ test('system settings remain available after saving and creating a fresh service
   assert.equal(settings.brand.brandName, '自定义面板');
   assert.equal(settings.brand.logoDataUrl, 'data:image/png;base64,AA==');
   assert.equal(settings.business.cardPurchaseUrl, 'https://example.com/cards');
-  assert.deepEqual(rows.get('brand:custom')?.value, { brandName: '自定义面板', logoDataUrl: 'data:image/png;base64,AA==' });
+  assert.deepEqual(rows.get('brand:custom')?.value, { brandName: '自定义面板', logoDataUrl: 'data:image/png;base64,AA==', adminLayout: 'amber', userLayout: 'cloud' });
 });
 
 test('custom branding takes priority over the installer default after reload', async () => {
@@ -77,4 +77,14 @@ test('settings endpoints and frontend reads explicitly bypass caches', async () 
   assert.match(adminApi, /cache: safeRead \? 'no-store'/);
   assert.ok(settingsView.includes("await api<AdminSettings>('/api/admin/settings', { method: 'PUT', body: payload });"));
   assert.match(settingsView, /const settings = await fetchSettings\(\);\s*assertSettingsMatch\(payload, settings\);/);
+});
+
+test('layout choices can be independent and survive a legacy branding edit', async () => {
+  const {service} = settingsFixture();
+  await service.updateSettings({brand:{brandName:'Test',logoDataUrl:'',adminLayout:'cloud',userLayout:'amber'}});
+  await service.updateSettings({brand:{brandName:'Next',logoDataUrl:''}});
+  const brand = await service.publicBranding();
+  assert.equal(brand.adminLayout,'cloud');
+  assert.equal(brand.userLayout,'amber');
+  assert.equal(brand.brandName,'Next');
 });

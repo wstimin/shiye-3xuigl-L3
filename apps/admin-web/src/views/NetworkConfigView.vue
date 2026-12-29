@@ -592,7 +592,7 @@ onMounted(async () => {
     </template>
   </section>
 
-  <el-dialog v-model="importDialogVisible" title="导入出站" width="min(920px, 94vw)" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="importDialogVisible" title="导入出站" width="min(920px, 94vw)" class="operations-dialog" destroy-on-close>
     <el-form :model="importForm" label-position="top" class="network-dialog-form">
       <div class="network-dialog-grid">
         <el-form-item label="目标面板" required><el-select v-model="importForm.serverId" style="width: 100%"><el-option v-for="server in enabledServers" :key="server.id" :label="server.name" :value="server.id" /></el-select></el-form-item>
@@ -618,7 +618,7 @@ onMounted(async () => {
     </template>
   </el-dialog>
 
-  <el-dialog v-model="routeDialogVisible" :title="editingRouteId ? '编辑路由规则' : '创建路由规则'" width="min(860px, 94vw)" class="operations-dialog" destroy-on-close>
+  <el-dialog align-center v-model="routeDialogVisible" :title="editingRouteId ? '编辑路由规则' : '创建路由规则'" width="min(860px, 94vw)" class="operations-dialog" destroy-on-close>
     <el-form :model="routeForm" label-position="top" class="network-dialog-form">
       <div class="network-dialog-grid">
         <el-form-item label="目标面板" required><el-select v-model="routeForm.serverId" :disabled="Boolean(editingRouteId)" style="width: 100%" @change="handleRouteServerChange"><el-option v-for="server in enabledServers" :key="server.id" :label="server.name" :value="server.id" /></el-select></el-form-item>
@@ -636,5 +636,5 @@ onMounted(async () => {
       <el-button type="primary" :loading="saving" :disabled="!routeForm.serverId || !routeForm.name.trim() || !routeForm.ruleText.trim()" @click="saveRoute"><CloudUpload :size="15" />{{ routeForm.pushRemote ? '保存并写入面板' : '仅保存本地' }}</el-button>
     </template>
   </el-dialog>
-  <el-dialog :model-value="Boolean(outboundDetail)" title="出站详情" width="min(860px, 94vw)" @update:model-value="outboundDetail = null"><PanelDetails v-if="outboundDetail" :model-value="decodePanelValue(outboundDetail.normalizedConfig)" /></el-dialog>
+  <el-dialog align-center :model-value="Boolean(outboundDetail)" title="出站详情" width="min(860px, 94vw)" @update:model-value="outboundDetail = null"><PanelDetails v-if="outboundDetail" :model-value="decodePanelValue(outboundDetail.normalizedConfig)" /></el-dialog>
 </template>
